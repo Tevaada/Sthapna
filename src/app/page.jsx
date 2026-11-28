@@ -1,32 +1,30 @@
-"use client";
-
+import Link from "next/link";
 import WelcomeMessage from "@/components/home/WelcomeMessage";
-import Button from "@/components/ui/Button";
 
 export default function Home() {
-  function handleGetStarted() {
-    alert("Welcome to Sthapna!");
-  }
-
-  function handleLearnMore() {
-    alert("Sthapna helps students collaborate on projects.");
-  }
-
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-50">
+
       <WelcomeMessage />
 
-      <div className="mt-6 flex gap-4">
-        <Button
-          label="Get Started"
-          onClick={handleGetStarted}
-        />
+      <div className="mt-8 flex gap-4">
 
-        <Button
-          label="Learn More"
-          onClick={handleLearnMore}
-        />
+        <Link
+          href="/login"
+          className="rounded-lg bg-blue-600 px-6 py-3 text-white hover:bg-blue-700"
+        >
+          Get Started
+        </Link>
+
+        <Link
+          href="/signup"
+          className="rounded-lg border border-blue-600 px-6 py-3 text-blue-600 hover:bg-blue-50"
+        >
+          Create Account
+        </Link>
+
       </div>
+
     </main>
   );
 }
