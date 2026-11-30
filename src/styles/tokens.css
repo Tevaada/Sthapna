@@ -1,0 +1,103 @@
+:root {
+  /* 1. Primitive Colors */
+
+  --sth-blue-100: #dbeafe;
+  --sth-blue-600: #2563eb;
+  --sth-blue-700: #1d4ed8;
+
+  --sth-slate-50: #f8fafc;
+  --sth-slate-200: #e2e8f0;
+  --sth-slate-500: #64748b;
+  --sth-slate-800: #1e293b;
+  --sth-slate-900: #0f172a;
+
+  --sth-white: #ffffff;
+
+  --sth-green-700: #15803d;
+  --sth-amber-700: #b45309;
+  --sth-red-600: #dc2626;
+  --sth-sky-700: #0369a1;
+
+
+  /* 2. Semantic Colors */
+
+  --sth-primary: var(--sth-blue-600);
+  --sth-primary-hover: var(--sth-blue-700);
+  --sth-primary-soft: var(--sth-blue-100);
+
+  --sth-background: var(--sth-slate-50);
+  --sth-surface: var(--sth-white);
+  --sth-sidebar: var(--sth-slate-900);
+
+  --sth-text: var(--sth-slate-800);
+  --sth-text-muted: var(--sth-slate-500);
+  --sth-border: var(--sth-slate-200);
+
+  --sth-success: var(--sth-green-700);
+  --sth-warning: var(--sth-amber-700);
+  --sth-danger: var(--sth-red-600);
+  --sth-info: var(--sth-sky-700);
+
+
+  /* 3. Typography */
+
+  --sth-font-family: Arial, Helvetica, sans-serif;
+
+  --sth-font-xs: 12px;
+  --sth-font-sm: 14px;
+  --sth-font-base: 16px;
+  --sth-font-lg: 20px;
+  --sth-font-xl: 24px;
+  --sth-font-2xl: 30px;
+  --sth-font-3xl: 36px;
+
+  --sth-weight-normal: 400;
+  --sth-weight-medium: 500;
+  --sth-weight-semibold: 600;
+  --sth-weight-bold: 700;
+
+
+  /* 4. Spacing */
+
+  --sth-space-1: 4px;
+  --sth-space-2: 8px;
+  --sth-space-3: 12px;
+  --sth-space-4: 16px;
+  --sth-space-5: 20px;
+  --sth-space-6: 24px;
+  --sth-space-8: 32px;
+  --sth-space-10: 40px;
+  --sth-space-12: 48px;
+  --sth-space-16: 64px;
+
+
+  /* 5. Border Radius */
+
+  --sth-radius-sm: 4px;
+  --sth-radius-md: 8px;
+  --sth-radius-lg: 12px;
+  --sth-radius-xl: 16px;
+  --sth-radius-full: 9999px;
+
+
+  /* 6. Shadows */
+
+  --sth-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+
+  --sth-shadow-md: 0 4px 8px rgba(15, 23, 42, 0.12);
+
+  --sth-shadow-lg: 0 12px 24px rgba(15, 23, 42, 0.16);
+
+
+  /* 7. Layout */
+
+  --sth-sidebar-width: 256px;
+  --sth-header-height: 64px;
+
+
+  /* 8. Animation */
+
+  --sth-transition-fast: 150ms;
+  --sth-transition-normal: 200ms;
+  --sth-transition-slow: 300ms;
+}

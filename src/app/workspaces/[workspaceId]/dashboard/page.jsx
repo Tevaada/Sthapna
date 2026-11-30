@@ -32,11 +32,11 @@ export default async function DashboardPage({ params }) {
   return (
     <section className="p-8">
 
-      <h1 className="text-3xl font-bold text-slate-800">
+      <h1 className="text-3xl font-bold text-foreground">
         Dashboard
       </h1>
 
-      <p className="mt-2 text-slate-500">
+      <p className="mt-2 text-muted">
         Welcome to {workspace.name}.
       </p>
 
@@ -45,14 +45,14 @@ export default async function DashboardPage({ params }) {
         {statistics.map(item => (
           <div
             key={item.id}
-            className="rounded-xl border border-slate-200 bg-white p-6"
+            className="rounded-lg border border-border bg-white p-6"
           >
 
-            <p className="text-slate-500">
+            <p className="text-muted">
               {item.title}
             </p>
 
-            <h2 className="mt-2 text-3xl font-bold text-blue-600">
+            <h2 className="mt-2 text-3xl font-bold text-primary">
               {item.value}
             </h2>
 

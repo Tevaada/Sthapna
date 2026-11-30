@@ -1,21 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import Button from "@/components/ui/Button";
+import useToggle from "@/hooks/useToggle";
 
 export default function ToggleMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-
-  function toggleMenu() {
-    setIsOpen(previousState => !previousState);
-  }
+  const { isOpen, toggle } = useToggle();
 
   return (
     <div className="mt-8 w-64">
 
       <Button
         label={isOpen ? "Hide Menu" : "Show Menu"}
-        onClick={toggleMenu}
+        onClick={toggle}
       />
 
       {isOpen && (

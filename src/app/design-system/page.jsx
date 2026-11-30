@@ -1,0 +1,156 @@
+export default function DesignSystemPage() {
+  const colors = [
+    {
+      name: "Primary",
+      className: "bg-primary",
+      token: "--sth-primary",
+    },
+    {
+      name: "Background",
+      className: "bg-background",
+      token: "--sth-background",
+    },
+    {
+      name: "Surface",
+      className: "bg-surface",
+      token: "--sth-surface",
+    },
+    {
+      name: "Sidebar",
+      className: "bg-sidebar",
+      token: "--sth-sidebar",
+    },
+    {
+      name: "Success",
+      className: "bg-success",
+      token: "--sth-success",
+    },
+    {
+      name: "Warning",
+      className: "bg-warning",
+      token: "--sth-warning",
+    },
+    {
+      name: "Danger",
+      className: "bg-danger",
+      token: "--sth-danger",
+    },
+    {
+      name: "Information",
+      className: "bg-info",
+      token: "--sth-info",
+    },
+  ];
+
+  return (
+    <main className="min-h-screen bg-background p-8 text-foreground">
+
+      <h1 className="text-3xl font-bold">
+        Sthapna Design System
+      </h1>
+
+      <p className="mt-2 text-muted">
+        Version 1.0 — Tailwind Theme
+      </p>
+
+      {/* Color System */}
+
+      <section className="mt-10">
+        <h2 className="mb-4 text-2xl font-semibold">
+          Color System
+        </h2>
+
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {colors.map((color) => (
+            <div
+              key={color.token}
+              className="overflow-hidden rounded-lg border border-border bg-surface"
+            >
+              <div className={`h-24 ${color.className}`} />
+
+              <div className="p-4">
+                <h3 className="font-semibold">
+                  {color.name}
+                </h3>
+
+                <p className="mt-1 break-all text-xs text-muted">
+                  {color.token}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Typography */}
+
+      <section className="mt-10">
+        <h2 className="mb-4 text-2xl font-semibold">
+          Typography
+        </h2>
+
+        <div className="space-y-4 rounded-lg border border-border bg-surface p-6">
+
+          <p className="text-4xl font-bold">
+            Build Ideas Into Reality.
+          </p>
+
+          <p className="text-2xl font-semibold">
+            Project Dashboard
+          </p>
+
+          <p className="text-base">
+            Collaborate with your team and manage your projects.
+          </p>
+
+          <p className="text-sm text-muted">
+            Supporting text and metadata.
+          </p>
+
+        </div>
+      </section>
+
+      {/* Buttons */}
+
+      <section className="mt-10">
+        <h2 className="mb-4 text-2xl font-semibold">
+          Button Preview
+        </h2>
+
+        <div className="flex flex-wrap gap-4">
+
+          <button
+            type="button"
+            className="rounded-md bg-primary px-6 py-3 text-white transition-colors hover:bg-primary-hover"
+          >
+            Primary Button
+          </button>
+
+          <button
+            type="button"
+            className="rounded-md bg-success px-6 py-3 text-white transition-opacity hover:opacity-90"
+          >
+            Approve
+          </button>
+
+          <button
+            type="button"
+            className="rounded-md bg-danger px-6 py-3 text-white transition-opacity hover:opacity-90"
+          >
+            Delete
+          </button>
+
+          <button
+            type="button"
+            disabled
+            className="rounded-md bg-primary px-6 py-3 text-white disabled:opacity-50"
+          >
+            Disabled
+          </button>
+
+        </div>
+      </section>
+
+    </main>
+  );
+}

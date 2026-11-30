@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import ProjectManager from "@/components/projects/ProjectManager";
+import ProjectManager from "@/features/projects/components/ProjectManager";
 
 import { getWorkspaceById } from "@/data/workspaces";
 import { getProjectsByWorkspaceId } from "@/data/projects";

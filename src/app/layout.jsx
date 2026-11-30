@@ -2,7 +2,8 @@ import "./globals.css";
 
 export const metadata = {
   title: "Sthapna",
-  description: "Student Project Collaboration & Management System",
+  description:
+    "Student Project Collaboration & Management System",
 };
 
 export default function RootLayout({ children }) {

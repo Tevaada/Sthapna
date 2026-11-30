@@ -4,14 +4,14 @@ import { Bell, CircleUserRound } from "lucide-react";
 export default function Header({ workspace }) {
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6">
+    <header className="flex h-header shrink-0 items-center justify-between border-b border-border bg-surface px-6">
 
       <div>
-        <h2 className="font-semibold text-slate-800">
+        <h2 className="font-semibold text-foreground">
           {workspace.name}
         </h2>
 
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           {workspace.members} Members
         </p>
       </div>
@@ -21,7 +21,7 @@ export default function Header({ workspace }) {
         <Link
           href={`/workspaces/${workspace.id}/notifications`}
           aria-label="Notifications"
-          className="text-slate-600 hover:text-blue-600"
+          className="text-muted hover:text-primary"
         >
           <Bell size={22} />
         </Link>
@@ -29,7 +29,7 @@ export default function Header({ workspace }) {
         <Link
           href={`/workspaces/${workspace.id}/settings`}
           aria-label="Profile settings"
-          className="text-slate-600 hover:text-blue-600"
+          className="text-muted hover:text-primary"
         >
           <CircleUserRound size={28} />
         </Link>

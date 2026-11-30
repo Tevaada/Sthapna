@@ -19,7 +19,7 @@ export default async function WorkspaceLayout({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-background">
 
       <Sidebar workspaceId={workspaceId} />
 
