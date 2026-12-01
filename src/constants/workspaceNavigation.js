@@ -6,48 +6,48 @@ import {
   ClipboardCheck,
   Files,
   Bell,
-  Settings
+  Settings,
 } from "lucide-react";
 
 export const workspaceNavigation = [
   {
-    name: "Dashboard",
+    label: "Dashboard",
     path: "dashboard",
-    icon: LayoutDashboard
+    icon: LayoutDashboard,
   },
   {
-    name: "Projects",
+    label: "Projects",
     path: "projects",
-    icon: Folder
+    icon: Folder,
   },
   {
-    name: "Tasks",
+    label: "Tasks",
     path: "tasks",
-    icon: ListTodo
+    icon: ListTodo,
   },
   {
-    name: "Channels",
+    label: "Channels",
     path: "channels",
-    icon: MessageSquare
+    icon: MessageSquare,
   },
   {
-    name: "Review",
+    label: "Review",
     path: "review",
-    icon: ClipboardCheck
+    icon: ClipboardCheck,
   },
   {
-    name: "Resources",
+    label: "Resources",
     path: "resources",
-    icon: Files
+    icon: Files,
   },
   {
-    name: "Notifications",
+    label: "Notifications",
     path: "notifications",
-    icon: Bell
+    icon: Bell,
   },
   {
-    name: "Settings",
+    label: "Settings",
     path: "settings",
-    icon: Settings
-  }
+    icon: Settings,
+  },
 ];
