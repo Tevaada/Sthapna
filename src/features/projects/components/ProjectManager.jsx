@@ -3,32 +3,42 @@
 import { useState } from "react";
 
 import ProjectForm from "./ProjectForm";
+
 import ProjectList from "./ProjectList";
 
 export default function ProjectManager({
   workspaceId,
-  initialProjects
+  initialProjects = [],
 }) {
-  const [projects, setProjects] = useState(initialProjects);
+  const [projects, setProjects] =
+    useState(initialProjects);
 
   function addProject(project) {
     const newProject = {
       ...project,
       id: crypto.randomUUID(),
-      workspaceId: workspaceId
+      workspaceId: workspaceId,
+      progress: 0,
+      members: [],
     };
 
-    setProjects(previousProjects => [
+    setProjects((previousProjects) => [
       ...previousProjects,
-      newProject
+      newProject,
     ]);
   }
 
   return (
     <div>
-      <ProjectForm onAddProject={addProject} />
 
-      <ProjectList projects={projects} />
+      <ProjectForm
+        onAddProject={addProject}
+      />
+
+      <ProjectList
+        projects={projects}
+      />
+
     </div>
   );
 }

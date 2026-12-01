@@ -2,13 +2,13 @@
 @import "../styles/tokens.css";
 
 
-/* =================================
-   1. Tailwind Theme Configuration
-================================= */
-
 @theme inline {
   /* Brand Colors */
-
+  --color-success-soft: var(--sth-success-soft);
+  --color-warning-soft: var(--sth-warning-soft);
+  --color-danger-soft: var(--sth-danger-soft);
+  --color-info-soft: var(--sth-info-soft);
+  --color-neutral-soft: var(--sth-neutral-soft);
   --color-primary: var(--sth-primary);
   --color-primary-hover: var(--sth-primary-hover);
   --color-primary-soft: var(--sth-primary-soft);
@@ -33,9 +33,48 @@
   --color-info: var(--sth-info);
 
 
-  /* Typography */
+  /* Font Families */
 
   --font-sans: var(--sth-font-family);
+  --font-khmer: var(--sth-font-family-khmer);
+
+
+  /* Font Sizes */
+
+  --text-xs: var(--sth-font-xs);
+  --text-sm: var(--sth-font-sm);
+  --text-base: var(--sth-font-base);
+  --text-lg: var(--sth-font-lg);
+  --text-xl: var(--sth-font-xl);
+  --text-2xl: var(--sth-font-2xl);
+  --text-3xl: var(--sth-font-3xl);
+  --text-4xl: var(--sth-font-4xl);
+
+
+  /* Font Weights */
+
+  --font-weight-normal: var(--sth-weight-normal);
+  --font-weight-medium: var(--sth-weight-medium);
+  --font-weight-semibold: var(--sth-weight-semibold);
+  --font-weight-bold: var(--sth-weight-bold);
+
+
+  /* Line Heights */
+
+  --leading-tight: var(--sth-leading-tight);
+  --leading-normal: var(--sth-leading-normal);
+  --leading-relaxed: var(--sth-leading-relaxed);
+  --leading-khmer: var(--sth-leading-khmer);
+
+
+  /* Spacing */
+
+  --spacing: var(--sth-spacing-unit);
+
+  --spacing-page: var(--sth-space-page);
+  --spacing-card: var(--sth-space-card);
+  --spacing-section: var(--sth-space-section);
+  --spacing-field: var(--sth-space-field);
 
 
   /* Border Radius */
@@ -60,17 +99,17 @@
 }
 
 
-/* =================================
-   2. Global Base Styles
-================================= */
-
 @layer base {
   body {
     background-color: var(--sth-background);
     color: var(--sth-text);
     font-family: var(--sth-font-family);
     font-size: var(--sth-font-base);
-    line-height: 1.5;
+    line-height: var(--sth-leading-normal);
+  }
+
+  :lang(km) {
+    line-height: var(--sth-leading-khmer);
   }
 
   button:not(:disabled) {

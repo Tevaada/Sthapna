@@ -1,5 +1,10 @@
 import "./globals.css";
 
+import {
+  inter,
+  notoSansKhmer,
+} from "@/config/fonts";
+
 export const metadata = {
   title: "Sthapna",
   description:
@@ -8,8 +13,13 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang="en"
+      className={`${inter.variable} ${notoSansKhmer.variable}`}
+    >
+      <body className="font-sans antialiased">
+        {children}
+      </body>
     </html>
   );
 }

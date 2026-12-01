@@ -37,19 +37,40 @@
   --sth-warning: var(--sth-amber-700);
   --sth-danger: var(--sth-red-600);
   --sth-info: var(--sth-sky-700);
+  
+  /* Soft semantic colors */
 
+  --sth-success-soft: #dcfce7;
+  --sth-warning-soft: #fef3c7;
+  --sth-danger-soft: #fee2e2;
+  --sth-info-soft: #e0f2fe;
+  --sth-neutral-soft: #f1f5f9;
 
   /* 3. Typography */
 
-  --sth-font-family: Arial, Helvetica, sans-serif;
+  --sth-font-family:
+    var(--font-inter, Arial),
+    var(--font-khmer, sans-serif),
+    sans-serif;
 
-  --sth-font-xs: 12px;
-  --sth-font-sm: 14px;
-  --sth-font-base: 16px;
-  --sth-font-lg: 20px;
-  --sth-font-xl: 24px;
-  --sth-font-2xl: 30px;
-  --sth-font-3xl: 36px;
+  --sth-font-family-khmer:
+    var(--font-khmer, sans-serif),
+    sans-serif;
+
+
+  /* Font Sizes */
+
+  --sth-font-xs: 0.75rem;
+  --sth-font-sm: 0.875rem;
+  --sth-font-base: 1rem;
+  --sth-font-lg: 1.125rem;
+  --sth-font-xl: 1.25rem;
+  --sth-font-2xl: 1.5rem;
+  --sth-font-3xl: 1.875rem;
+  --sth-font-4xl: 2.25rem;
+
+
+  /* Font Weights */
 
   --sth-weight-normal: 400;
   --sth-weight-medium: 500;
@@ -57,18 +78,36 @@
   --sth-weight-bold: 700;
 
 
+  /* Line Heights */
+
+  --sth-leading-tight: 1.25;
+  --sth-leading-normal: 1.5;
+  --sth-leading-relaxed: 1.625;
+  --sth-leading-khmer: 1.8;
+
+
   /* 4. Spacing */
 
-  --sth-space-1: 4px;
-  --sth-space-2: 8px;
-  --sth-space-3: 12px;
-  --sth-space-4: 16px;
-  --sth-space-5: 20px;
-  --sth-space-6: 24px;
-  --sth-space-8: 32px;
-  --sth-space-10: 40px;
-  --sth-space-12: 48px;
-  --sth-space-16: 64px;
+  --sth-spacing-unit: 0.25rem;
+
+  --sth-space-1: 0.25rem;
+  --sth-space-2: 0.5rem;
+  --sth-space-3: 0.75rem;
+  --sth-space-4: 1rem;
+  --sth-space-5: 1.25rem;
+  --sth-space-6: 1.5rem;
+  --sth-space-8: 2rem;
+  --sth-space-10: 2.5rem;
+  --sth-space-12: 3rem;
+  --sth-space-16: 4rem;
+
+
+  /* Semantic Spacing */
+
+  --sth-space-page: var(--sth-space-8);
+  --sth-space-card: var(--sth-space-6);
+  --sth-space-section: var(--sth-space-10);
+  --sth-space-field: var(--sth-space-4);
 
 
   /* 5. Border Radius */
@@ -83,9 +122,7 @@
   /* 6. Shadows */
 
   --sth-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-
   --sth-shadow-md: 0 4px 8px rgba(15, 23, 42, 0.12);
-
   --sth-shadow-lg: 0 12px 24px rgba(15, 23, 42, 0.16);
 
 

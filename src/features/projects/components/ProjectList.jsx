@@ -1,43 +1,42 @@
-export default function ProjectList({ projects }) {
+import ProjectCard from "./ProjectCard";
 
+export default function ProjectList({
+  projects = [],
+}) {
   return (
-    <section className="mt-8 w-full max-w-3xl px-4">
+    <section className="mt-8">
 
-      <h2 className="mb-4 text-2xl font-bold text-slate-800">
-        My Projects ({projects.length})
-      </h2>
+      <div className="mb-4">
 
-      {projects.length === 0 ? (
+        <h2 className="text-xl font-semibold text-foreground">
+          My Projects ({projects.length})
+        </h2>
 
-        <p className="text-slate-500">
-          No projects available.
+        <p className="mt-1 text-sm text-muted">
+          View and manage your workspace projects.
         </p>
 
+      </div>
+
+      {projects.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border bg-surface p-card text-center">
+
+          <p className="text-sm text-muted">
+            No projects available.
+          </p>
+
+        </div>
       ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 
-        <div className="grid gap-4 md:grid-cols-3">
-
-          {projects.map(project => (
-            <div
+          {projects.map((project) => (
+            <ProjectCard
               key={project.id}
-              className="rounded-xl bg-white p-5 shadow"
-            >
-              <h3 className="text-lg font-bold text-slate-800">
-                {project.name}
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                {project.description}
-              </p>
-
-              <p className="mt-4 text-sm font-medium text-blue-600">
-                {project.status}
-              </p>
-            </div>
+              project={project}
+            />
           ))}
 
         </div>
-
       )}
 
     </section>
