@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   Folder,
   Plus,
+  Save,
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
@@ -15,12 +16,17 @@ import {
 } from "@/components/ui/form";
 
 export default function ProjectForm({
-  onAddProject,
+  mode = "create",
+  initialValues = {},
+  onSubmit,
+  onCancel,
 }) {
-  const [form, setForm] = useState({
-    name: "",
-    description: "",
-  });
+  const isEdit = mode === "edit";
+
+  const [form, setForm] = useState(() => ({
+    name: initialValues.name ?? "",
+    description: initialValues.description ?? "",
+  }));
 
   const [errors, setErrors] = useState({});
 
@@ -65,38 +71,21 @@ export default function ProjectForm({
       return;
     }
 
-    const newProject = {
+    const projectData = {
       name: form.name.trim(),
       description: form.description.trim(),
-      status: "Pending",
     };
 
-    onAddProject(newProject);
-
-    setForm({
-      name: "",
-      description: "",
-    });
-
-    setErrors({});
+    onSubmit?.(projectData);
   }
 
   return (
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="w-full max-w-md space-y-5 rounded-lg border border-border bg-surface p-card"
+      className="space-y-5"
     >
-
-      <div>
-        <h2 className="text-xl font-semibold">
-          Create Project
-        </h2>
-
-        <p className="mt-1 text-sm text-muted">
-          Provide information about your project.
-        </p>
-      </div>
+      {/* Project Name */}
 
       <Input
         label="Project Name"
@@ -108,6 +97,8 @@ export default function ProjectForm({
         error={errors.name}
         required
       />
+
+      {/* Project Description */}
 
       <Textarea
         label="Description"
@@ -121,15 +112,29 @@ export default function ProjectForm({
         rows={4}
       />
 
-      <Button
-        type="submit"
-        icon={Plus}
-        size="lg"
-        fullWidth
-      >
-        Create Project
-      </Button>
+      {/* Form Actions */}
 
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
+
+        {onCancel && (
+          <Button
+            variant="outline"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        )}
+
+        <Button
+          type="submit"
+          icon={isEdit ? Save : Plus}
+        >
+          {isEdit
+            ? "Save Changes"
+            : "Create Project"}
+        </Button>
+
+      </div>
     </form>
   );
 }

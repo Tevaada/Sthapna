@@ -2,6 +2,8 @@ import ProjectCard from "./ProjectCard";
 
 export default function ProjectList({
   projects = [],
+  onEdit,
+  onDelete,
 }) {
   return (
     <section className="mt-8">
@@ -19,6 +21,7 @@ export default function ProjectList({
       </div>
 
       {projects.length === 0 ? (
+
         <div className="rounded-lg border border-dashed border-border bg-surface p-card text-center">
 
           <p className="text-sm text-muted">
@@ -26,17 +29,22 @@ export default function ProjectList({
           </p>
 
         </div>
+
       ) : (
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 
           {projects.map((project) => (
             <ProjectCard
               key={project.id}
               project={project}
+              onEdit={onEdit}
+              onDelete={onDelete}
             />
           ))}
 
         </div>
+
       )}
 
     </section>

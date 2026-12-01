@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import Image from "next/image";
+
 import { UserRound } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -15,7 +17,7 @@ const avatarSizes = {
 };
 
 function getInitials(name) {
-  if (!name?.trim()) {
+  if (!name.trim()) {
     return "";
   }
 
@@ -34,40 +36,44 @@ export default function Avatar({
   size = "md",
   className = "",
 }) {
-  const [failedSrc, setFailedSrc] = useState(null);
+  const [failedSrc, setFailedSrc] =
+    useState(null);
 
   const initials = getInitials(name);
 
   const showImage =
-    Boolean(src) && failedSrc !== src;
+    src && failedSrc !== src;
 
   return (
     <span
       role="img"
-      aria-label={name || "Unknown user"}
-      title={name || "Unknown user"}
+      aria-label={name || "User avatar"}
+      title={name}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center",
+        "relative inline-flex shrink-0",
+        "items-center justify-center",
         "overflow-hidden rounded-full",
-        "bg-primary-soft text-primary font-semibold",
+        "bg-primary-soft text-primary",
+        "font-semibold",
         avatarSizes[size] ?? avatarSizes.md,
         className
       )}
     >
       {showImage ? (
-        <img
+        <Image
           src={src}
           alt=""
-          className="h-full w-full object-cover"
+          fill
+          sizes="64px"
+          unoptimized
+          className="object-cover"
           onError={() => setFailedSrc(src)}
         />
       ) : initials ? (
-        <span aria-hidden="true">
-          {initials}
-        </span>
+        initials
       ) : (
         <UserRound
-          size="50%"
+          className="h-1/2 w-1/2"
           aria-hidden="true"
         />
       )}

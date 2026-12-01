@@ -67,7 +67,7 @@ export default function DesignSystemPage() {
       >
         View Display Components
       </Link>
-      
+
       <h1 className="text-3xl font-bold">
         Sthapna Design System
       </h1>
@@ -224,6 +224,62 @@ export default function DesignSystemPage() {
               <span lang="km"> ការគ្រប់គ្រងគម្រោង</span>
             </p>
           </div>
+
+        </div>
+
+      </section>
+      <section className="mt-section">
+
+        <h2 className="mb-4 text-xl font-semibold">
+          Component Library
+        </h2>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+
+          {[
+            {
+              title: "Buttons",
+              description: "Variants, sizes and loading states.",
+              href: "/design-system/buttons",
+            },
+            {
+              title: "Form Components",
+              description: "Inputs, validation and form controls.",
+              href: "/design-system/forms",
+            },
+            {
+              title: "Display Components",
+              description: "Cards, badges, avatars and progress.",
+              href: "/design-system/display",
+            },
+            {
+              title: "Overlay Components",
+              description: "Modals, dropdowns and confirmation dialogs.",
+              href: "/design-system/overlays",
+            },
+          ].map((component) => (
+
+            <Link
+              key={component.href}
+              href={component.href}
+              className="block rounded-lg border border-border bg-surface p-card transition-shadow hover:shadow-md"
+            >
+
+              <h3 className="font-semibold text-foreground">
+                {component.title}
+              </h3>
+
+              <p className="mt-2 text-sm text-muted">
+                {component.description}
+              </p>
+
+              <span className="mt-4 inline-block text-sm font-medium text-primary">
+                View Components →
+              </span>
+
+            </Link>
+
+          ))}
 
         </div>
 

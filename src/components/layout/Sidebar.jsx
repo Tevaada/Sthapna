@@ -1,74 +1,210 @@
 "use client";
 
 import Link from "next/link";
+
 import { usePathname } from "next/navigation";
+
 import { ArrowLeft } from "lucide-react";
 
+import { cn } from "@/lib/utils";
+
 import {
-  workspaceNavigation
+  workspaceNavigation,
 } from "@/constants/workspaceNavigation";
 
-export default function Sidebar({ workspaceId }) {
+export default function Sidebar({
+  workspaceId,
+  variant = "responsive",
+  onNavigate,
+}) {
   const pathname = usePathname();
 
-  return (
-    <aside className="flex h-screen w-sidebar shrink-0 flex-col bg-sidebar p-4 text-white">
+  const isResponsive =
+    variant === "responsive";
 
-      <div className="mb-8 flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary font-bold">
+  return (
+    <div
+      className={cn(
+        "flex h-full shrink-0 flex-col",
+        "bg-sidebar text-white",
+
+        isResponsive
+          ? "w-sidebar-compact lg:w-sidebar"
+          : "w-sidebar"
+      )}
+    >
+
+      {/* Brand Section */}
+
+      <div
+        className={cn(
+          "flex h-header shrink-0 items-center",
+          "gap-3 border-b border-white/10",
+
+          isResponsive
+            ? "justify-center lg:justify-start lg:px-5"
+            : "px-5"
+        )}
+      >
+
+        <div
+          className="
+            flex h-9 w-9 shrink-0
+            items-center justify-center
+            rounded-lg bg-primary
+            text-lg font-bold text-white
+          "
+          aria-hidden="true"
+        >
           S
         </div>
 
-        <h1 className="text-xl font-bold">
-          Sthapna
-        </h1>
+        <div
+          className={cn(
+            "min-w-0",
+
+            isResponsive
+              ? "hidden lg:block"
+              : "block"
+          )}
+        >
+
+          <h2 className="text-lg font-bold">
+            Sthapna
+          </h2>
+
+          <p className="text-xs text-slate-400">
+            Project Workspace
+          </p>
+
+        </div>
+
       </div>
 
-      <p className="mb-3 px-3 text-xs font-semibold text-slate-400">
-        WORKSPACE
-      </p>
+      {/* Main Navigation */}
 
-      <nav className="flex flex-1 flex-col gap-2 overflow-y-auto">
+      <nav
+        aria-label="Workspace navigation"
+        className="
+          min-h-0 flex-1
+          overflow-y-auto
+          px-3 py-5
+        "
+      >
 
-        {workspaceNavigation.map(item => {
-          const Icon = item.icon;
+        <div className="space-y-1">
 
-          const href =
-            `/workspaces/${workspaceId}/${item.path}`;
+          {workspaceNavigation.map((item) => {
+            const Icon = item.icon;
 
-          const isActive =
-            pathname === href ||
-            pathname.startsWith(`${href}/`);
+            const href =
+              `/workspaces/${workspaceId}/${item.path}`;
 
-          return (
-            <Link
-              key={item.path}
-              href={href}
-              aria-current={
-                pathname === href ? "page" : undefined
-              }
-              className={`flex items-center gap-3 rounded-md px-3 py-3 transition-colors ${
-                isActive
-                  ? "bg-primary text-white"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <Icon size={20} />
-              <span>{item.name}</span>
-            </Link>
-          );
-        })}
+            const isActive =
+              pathname === href ||
+              pathname.startsWith(`${href}/`);
+
+            return (
+              <Link
+                key={item.path}
+                href={href}
+                onClick={() => onNavigate?.()}
+                aria-label={item.label}
+                aria-current={
+                  isActive ? "page" : undefined
+                }
+                title={item.label}
+                className={cn(
+                  "flex min-h-11 items-center",
+                  "gap-3 rounded-md",
+                  "px-3 py-2.5",
+                  "text-sm font-medium",
+                  "transition-colors duration-200",
+
+                  isResponsive
+                    ? "justify-center lg:justify-start"
+                    : "justify-start",
+
+                  isActive
+                    ? "bg-primary text-white"
+                    : "text-slate-300 hover:bg-white/10 hover:text-white"
+                )}
+              >
+
+                <Icon
+                  size={20}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+
+                <span
+                  className={cn(
+                    "min-w-0 truncate",
+
+                    isResponsive
+                      ? "hidden lg:block"
+                      : "block"
+                  )}
+                >
+                  {item.label}
+                </span>
+
+              </Link>
+            );
+          })}
+
+        </div>
 
       </nav>
 
-      <Link
-        href="/workspaces"
-        className="mt-4 flex items-center gap-3 rounded-md px-3 py-3 text-slate-400 hover:bg-slate-800 hover:text-white"
-      >
-        <ArrowLeft size={20} />
-        All Workspaces
-      </Link>
+      {/* Back to Workspaces */}
 
-    </aside>
+      <div
+        className="
+          shrink-0 border-t
+          border-white/10 p-3
+        "
+      >
+
+        <Link
+          href="/workspaces"
+          onClick={() => onNavigate?.()}
+          aria-label="Back to Workspaces"
+          title="Back to Workspaces"
+          className={cn(
+            "flex min-h-11 items-center",
+            "gap-3 rounded-md",
+            "px-3 py-2.5",
+            "text-sm font-medium text-slate-300",
+            "transition-colors duration-200",
+            "hover:bg-white/10 hover:text-white",
+
+            isResponsive
+              ? "justify-center lg:justify-start"
+              : "justify-start"
+          )}
+        >
+
+          <ArrowLeft
+            size={20}
+            className="shrink-0"
+            aria-hidden="true"
+          />
+
+          <span
+            className={cn(
+              isResponsive
+                ? "hidden lg:block"
+                : "block"
+            )}
+          >
+            Workspaces
+          </span>
+
+        </Link>
+
+      </div>
+
+    </div>
   );
 }

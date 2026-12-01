@@ -12,7 +12,9 @@
   --color-primary: var(--sth-primary);
   --color-primary-hover: var(--sth-primary-hover);
   --color-primary-soft: var(--sth-primary-soft);
-
+  --spacing-sidebar-compact: var(--sth-sidebar-compact-width);
+  --spacing-sidebar: var(--sth-sidebar-width);
+  --spacing-header: var(--sth-header-height);
 
   /* Application Colors */
 
