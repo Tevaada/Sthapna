@@ -2,84 +2,139 @@
 
 import { useState } from "react";
 
-export default function ProjectForm({ onAddProject }) {
+import {
+  Folder,
+  Plus,
+  Save,
+} from "lucide-react";
 
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+import Button from "@/components/ui/Button";
+
+import {
+  Input,
+  Textarea,
+} from "@/components/ui/form";
+
+export default function ProjectForm({
+  mode = "create",
+  initialValues = {},
+  onSubmit,
+  onCancel,
+}) {
+  const isEdit = mode === "edit";
+
+  const [form, setForm] = useState(() => ({
+    name: initialValues.name ?? "",
+    description: initialValues.description ?? "",
+  }));
+
+  const [errors, setErrors] = useState({});
+
+  function handleChange(event) {
+    const { name, value } = event.target;
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setErrors((previous) => ({
+      ...previous,
+      [name]: "",
+    }));
+  }
+
+  function validateForm() {
+    const newErrors = {};
+
+    if (form.name.trim().length < 3) {
+      newErrors.name =
+        "Project name must contain at least 3 characters.";
+    }
+
+    if (form.description.length > 200) {
+      newErrors.description =
+        "Description cannot exceed 200 characters.";
+    }
+
+    return newErrors;
+  }
 
   function handleSubmit(event) {
     event.preventDefault();
 
-    if (name.trim() === "") {
-      alert("Please enter a project name.");
+    const validationErrors = validateForm();
+
+    setErrors(validationErrors);
+
+    if (Object.keys(validationErrors).length > 0) {
       return;
     }
 
-    const newProject = {
-      name: name.trim(),
-      description: description.trim(),
-      status: "Pending"
+    const projectData = {
+      name: form.name.trim(),
+      description: form.description.trim(),
     };
 
-    onAddProject(newProject);
-
-    setName("");
-    setDescription("");
+    onSubmit?.(projectData);
   }
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
-      className="mt-8 w-full max-w-md rounded-xl bg-white p-6 shadow"
+      className="space-y-5"
     >
-      <h2 className="mb-6 text-2xl font-bold text-slate-800">
-        Create Project
-      </h2>
+      {/* Project Name */}
 
-      <div className="mb-4">
-        <label
-          htmlFor="projectName"
-          className="mb-2 block text-slate-700"
+      <Input
+        label="Project Name"
+        name="name"
+        icon={Folder}
+        placeholder="Enter project name"
+        value={form.name}
+        onChange={handleChange}
+        error={errors.name}
+        required
+      />
+
+      {/* Project Description */}
+
+      <Textarea
+        label="Description"
+        name="description"
+        placeholder="Describe your project..."
+        value={form.description}
+        onChange={handleChange}
+        error={errors.description}
+        helperText={`${form.description.length}/200 characters`}
+        maxLength={200}
+        rows={4}
+      />
+
+      {/* Form Actions */}
+
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
+
+        {onCancel && (
+          <Button
+            variant="outline"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        )}
+
+        <Button
+          type="submit"
+          icon={isEdit ? Save : Plus}
         >
-          Project Name
-        </label>
+          {isEdit
+            ? "Save Changes"
+            : "Create Project"}
+        </Button>
 
-        <input
-          id="projectName"
-          type="text"
-          value={name}
-          onChange={event => setName(event.target.value)}
-          placeholder="Enter project name"
-          className="w-full rounded-lg border border-slate-300 p-3 text-slate-800"
-          required
-        />
       </div>
-
-      <div className="mb-4">
-        <label
-          htmlFor="description"
-          className="mb-2 block text-slate-700"
-        >
-          Description
-        </label>
-
-        <textarea
-          id="description"
-          value={description}
-          onChange={event => setDescription(event.target.value)}
-          placeholder="Enter project description"
-          rows={4}
-          className="w-full rounded-lg border border-slate-300 p-3 text-slate-800"
-        />
-      </div>
-
-      <button
-        type="submit"
-        className="w-full rounded-lg bg-blue-600 p-3 text-white hover:bg-blue-700"
-      >
-        Create Project
-      </button>
-
     </form>
   );
 }

@@ -23,11 +23,8 @@ export default function LoginPage() {
         Continue to Workspaces
       </Link>
 
-      <p className="mt-4 text-sm text-slate-600">
-        Don't have an account?{" "}
-        <Link href="/signup" className="text-blue-600 hover:underline">
-          Sign Up
-        </Link>
+      <p>
+        Don&apos;t have an account?
       </p>
 
       <Link
