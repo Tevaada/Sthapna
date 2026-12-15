@@ -132,3 +132,28 @@
     color: var(--sth-text);
   }
 }
+/* Mobile Navigation Drawer Animation */
+
+@keyframes mobile-drawer-enter {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+#mobile-navigation-drawer[open] {
+  animation: mobile-drawer-enter
+    var(--sth-transition-normal)
+    ease-out;
+}
+
+/* Respect reduced-motion preferences */
+
+@media (prefers-reduced-motion: reduce) {
+  #mobile-navigation-drawer[open] {
+    animation: none;
+  }
+}

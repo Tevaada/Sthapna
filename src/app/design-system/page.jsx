@@ -257,6 +257,11 @@ export default function DesignSystemPage() {
               description: "Modals, dropdowns and confirmation dialogs.",
               href: "/design-system/overlays",
             },
+            {
+              title: "UI States",
+              description: "Loading, empty, error and success states.",
+              href: "/design-system/states",
+            }
           ].map((component) => (
 
             <Link

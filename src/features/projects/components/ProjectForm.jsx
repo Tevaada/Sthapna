@@ -1,19 +1,10 @@
 "use client";
 
 import { useState } from "react";
-
-import {
-  Folder,
-  Plus,
-  Save,
-} from "lucide-react";
+import { Folder, Plus, Save } from "lucide-react";
 
 import Button from "@/components/ui/Button";
-
-import {
-  Input,
-  Textarea,
-} from "@/components/ui/form";
+import { Input, Textarea } from "@/components/ui/form";
 
 export default function ProjectForm({
   mode = "create",
@@ -112,14 +103,20 @@ export default function ProjectForm({
         rows={4}
       />
 
-      {/* Form Actions */}
+      {/* Responsive Form Actions */}
 
-      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
-
+      <div
+        className="
+          flex flex-col gap-3
+          border-t border-border pt-5
+          sm:flex-row sm:justify-end
+        "
+      >
         {onCancel && (
           <Button
             variant="outline"
             onClick={onCancel}
+            className="w-full sm:w-auto"
           >
             Cancel
           </Button>
@@ -128,12 +125,10 @@ export default function ProjectForm({
         <Button
           type="submit"
           icon={isEdit ? Save : Plus}
+          className="w-full sm:w-auto"
         >
-          {isEdit
-            ? "Save Changes"
-            : "Create Project"}
+          {isEdit ? "Save Changes" : "Create Project"}
         </Button>
-
       </div>
     </form>
   );

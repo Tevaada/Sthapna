@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-
 import { Plus } from "lucide-react";
 
 import Button from "@/components/ui/Button";
@@ -12,75 +11,48 @@ import {
 } from "@/components/ui/overlay";
 
 import ProjectForm from "./ProjectForm";
-
 import ProjectList from "./ProjectList";
 
 export default function ProjectManager({
   workspaceId,
   initialProjects = [],
 }) {
-  // Project collection
-
   const [projects, setProjects] =
     useState(initialProjects);
-
-  // Active dialog
 
   const [dialog, setDialog] =
     useState(null);
 
-  // Selected project identifier
-
   const [selectedProjectId, setSelectedProjectId] =
     useState(null);
-
-  // Action feedback
 
   const [message, setMessage] =
     useState("");
 
-  // Find the selected project
-
   const selectedProject = projects.find(
-    (project) =>
-      project.id === selectedProjectId
+    (project) => project.id === selectedProjectId
   );
-
-  // Close active dialog
 
   function closeDialog() {
     setDialog(null);
-
     setSelectedProjectId(null);
   }
-
-  // Open Create Project
 
   function openCreateModal() {
     setSelectedProjectId(null);
-
     setMessage("");
-
     setDialog("create");
   }
 
-  // Open Edit Project
-
   function openEditModal(projectId) {
     setSelectedProjectId(projectId);
-
     setMessage("");
-
     setDialog("edit");
   }
 
-  // Open Delete Confirmation
-
   function openDeleteDialog(projectId) {
     setSelectedProjectId(projectId);
-
     setMessage("");
-
     setDialog("delete");
   }
 
@@ -89,15 +61,10 @@ export default function ProjectManager({
   function handleCreateProject(projectData) {
     const newProject = {
       ...projectData,
-
       id: crypto.randomUUID(),
-
       workspaceId,
-
       status: "Pending",
-
       progress: 0,
-
       members: [],
     };
 
@@ -106,9 +73,7 @@ export default function ProjectManager({
       newProject,
     ]);
 
-    setMessage(
-      "Project created successfully."
-    );
+    setMessage("Project created successfully.");
 
     closeDialog();
   }
@@ -124,16 +89,13 @@ export default function ProjectManager({
           ? {
               ...project,
               name: projectData.name,
-              description:
-                projectData.description,
+              description: projectData.description,
             }
           : project
       )
     );
 
-    setMessage(
-      "Project updated successfully."
-    );
+    setMessage("Project updated successfully.");
 
     closeDialog();
   }
@@ -147,23 +109,26 @@ export default function ProjectManager({
 
     setProjects((previousProjects) =>
       previousProjects.filter(
-        (project) =>
-          project.id !== selectedProjectId
+        (project) => project.id !== selectedProjectId
       )
     );
 
-    setMessage(
-      "Project deleted successfully."
-    );
+    setMessage("Project deleted successfully.");
   }
 
   return (
-    <div>
+    <div className="min-w-0">
 
-      {/* Project Toolbar */}
+      {/* Responsive Project Toolbar */}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-
+      <div
+        className="
+          flex flex-col gap-3
+          @lg:flex-row
+          @lg:items-center
+          @lg:justify-between
+        "
+      >
         <p className="text-sm text-muted">
           Organize and manage your projects.
         </p>
@@ -171,6 +136,7 @@ export default function ProjectManager({
         <Button
           icon={Plus}
           onClick={openCreateModal}
+          className="w-full @lg:w-auto"
         >
           New Project
         </Button>
@@ -192,6 +158,7 @@ export default function ProjectManager({
 
       <ProjectList
         projects={projects}
+        onCreate={openCreateModal}
         onEdit={openEditModal}
         onDelete={openDeleteDialog}
       />
@@ -205,7 +172,6 @@ export default function ProjectManager({
         description="Provide information about your new project."
         size="lg"
       >
-
         {dialog === "create" && (
           <ProjectForm
             mode="create"
@@ -213,7 +179,6 @@ export default function ProjectManager({
             onCancel={closeDialog}
           />
         )}
-
       </Modal>
 
       {/* Edit Project Modal */}
@@ -228,18 +193,15 @@ export default function ProjectManager({
         description="Update your project information."
         size="lg"
       >
-
-        {dialog === "edit" &&
-          selectedProject && (
-            <ProjectForm
-              key={selectedProject.id}
-              mode="edit"
-              initialValues={selectedProject}
-              onSubmit={handleUpdateProject}
-              onCancel={closeDialog}
-            />
-          )}
-
+        {dialog === "edit" && selectedProject && (
+          <ProjectForm
+            key={selectedProject.id}
+            mode="edit"
+            initialValues={selectedProject}
+            onSubmit={handleUpdateProject}
+            onCancel={closeDialog}
+          />
+        )}
       </Modal>
 
       {/* Delete Confirmation */}
