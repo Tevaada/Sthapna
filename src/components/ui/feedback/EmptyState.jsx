@@ -1,7 +1,7 @@
-import { Inbox } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const emptyStateSizes = {
+const errorStateSizes = {
   sm: {
     container: "px-4 py-6",
     iconContainer: "h-10 w-10",
@@ -24,17 +24,20 @@ const emptyStateSizes = {
   },
 };
 
-export default function EmptyState({
-  icon: Icon = Inbox,
-  title = "No data available",
-  description,
+export default function ErrorState({
+  icon: Icon = CircleAlert,
+  title = "Something went wrong",
+  description = "An unexpected error occurred. Please try again.",
+  errorCode,
   action,
+  secondaryAction,
   size = "md",
   bordered = true,
+  announce = false,
   className = "",
 }) {
   const styles =
-    emptyStateSizes[size] ?? emptyStateSizes.md;
+    errorStateSizes[size] ?? errorStateSizes.md;
 
   return (
     <div
@@ -44,16 +47,16 @@ export default function EmptyState({
         "rounded-lg text-center",
         styles.container,
         bordered &&
-          "border border-dashed border-border bg-surface",
+          "border border-border bg-surface",
         className
       )}
     >
-      {/* Empty State Icon */}
+      {/* Error Icon */}
 
       <div
         className={cn(
           "flex shrink-0 items-center justify-center",
-          "rounded-full bg-primary-soft text-primary",
+          "rounded-full bg-danger-soft text-danger",
           styles.iconContainer
         )}
       >
@@ -63,13 +66,15 @@ export default function EmptyState({
         />
       </div>
 
-      {/* Empty State Content */}
+      {/* Error Content */}
 
-      <div className="max-w-sm space-y-2">
-
+      <div
+        role={announce ? "alert" : undefined}
+        className="max-w-sm space-y-2"
+      >
         <h2
           className={cn(
-            "break-words font-semibold text-foreground",
+            "wrap-break-word font-semibold text-foreground",
             styles.title
           )}
         >
@@ -77,21 +82,26 @@ export default function EmptyState({
         </h2>
 
         {description && (
-          <p className="break-words text-sm leading-relaxed text-muted">
+          <p className="wrap-break-word text-sm leading-relaxed text-muted">
             {description}
           </p>
         )}
 
+        {errorCode != null && (
+          <span className="inline-flex rounded-md bg-danger-soft px-2 py-1 text-xs font-medium text-danger">
+            Error {errorCode}
+          </span>
+        )}
       </div>
 
-      {/* Optional Action */}
+      {/* Recovery Actions */}
 
-      {action && (
+      {(action || secondaryAction) && (
         <div className="mt-1 flex max-w-full flex-wrap items-center justify-center gap-3">
           {action}
+          {secondaryAction}
         </div>
       )}
-
     </div>
   );
 }

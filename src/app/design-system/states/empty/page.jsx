@@ -5,13 +5,6 @@ import Link from "next/link";
 
 import {
   ArrowLeft,
-  FolderOpen,
-  ListTodo,
-  MessageSquare,
-  Search,
-  Bell,
-  Files,
-  Plus,
   RotateCcw,
 } from "lucide-react";
 
@@ -19,9 +12,11 @@ import PageContainer from "@/components/layout/PageContainer";
 import PageHeader from "@/components/ui/PageHeader";
 import Button from "@/components/ui/Button";
 
-import { EmptyState } from "@/components/ui/feedback";
+import { ErrorState } from "@/components/ui/feedback";
 
-export default function EmptyStatePage() {
+import { getErrorState } from "@/constants/errorStates";
+
+export default function ErrorStatePage() {
   const [message, setMessage] = useState("");
 
   function handleAction(actionName) {
@@ -44,8 +39,8 @@ export default function EmptyStatePage() {
       </Link>
 
       <PageHeader
-        title="Empty State Components"
-        description="Reusable placeholders for situations where no content is available."
+        title="Error State Components"
+        description="Reusable components for handling application failures."
       />
 
       {/* Action Feedback */}
@@ -59,105 +54,128 @@ export default function EmptyStatePage() {
         </div>
       )}
 
-      {/* Empty State Examples */}
+      {/* Error Examples */}
 
       <section className="mb-section">
 
         <h2 className="mb-4 text-xl font-semibold">
-          Application Examples
+          Application Errors
         </h2>
 
         <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
 
-          {/* Projects */}
+          {/* Network Error */}
 
-          <EmptyState
-            icon={FolderOpen}
-            title="No projects yet"
-            description="Create your first project to start collaborating with your team."
+          <ErrorState
+            {...getErrorState("network")}
             action={
               <Button
-                icon={Plus}
-                onClick={() => handleAction("New Project")}
+                icon={RotateCcw}
+                onClick={() => handleAction("Network retry")}
               >
-                New Project
+                Try Again
               </Button>
             }
           />
 
-          {/* Tasks */}
+          {/* Server Error */}
 
-          <EmptyState
-            icon={ListTodo}
-            title="No tasks yet"
-            description="Create tasks to organize and track your project activities."
+          <ErrorState
+            {...getErrorState("server")}
             action={
               <Button
-                icon={Plus}
-                onClick={() => handleAction("New Task")}
+                onClick={() => handleAction("Server retry")}
               >
-                New Task
+                Retry
               </Button>
             }
           />
 
-          {/* Channels */}
+          {/* Unauthorized */}
 
-          <EmptyState
-            icon={MessageSquare}
-            title="No messages yet"
-            description="Start a conversation with your workspace members."
+          <ErrorState
+            {...getErrorState("unauthorized")}
             action={
               <Button
-                onClick={() => handleAction("Send Message")}
+                onClick={() => handleAction("Login")}
               >
-                Send Message
+                Log In
               </Button>
             }
           />
 
-          {/* Search Results */}
+          {/* Forbidden */}
 
-          <EmptyState
-            icon={Search}
-            title="No results found"
-            description="Try another keyword or clear your search filters."
+          <ErrorState
+            {...getErrorState("forbidden")}
             action={
               <Button
                 variant="outline"
-                icon={RotateCcw}
-                onClick={() => handleAction("Clear Search")}
+                onClick={() => handleAction("Go back")}
               >
-                Clear Search
+                Go Back
               </Button>
             }
           />
 
-          {/* Resources */}
+          {/* Not Found */}
 
-          <EmptyState
-            icon={Files}
-            title="No resources yet"
-            description="Upload documents and learning materials for your team."
+          <ErrorState
+            {...getErrorState("notFound")}
             action={
               <Button
-                icon={Plus}
-                onClick={() => handleAction("Upload Resource")}
+                onClick={() => handleAction("View projects")}
               >
-                Upload Resource
+                View Projects
               </Button>
             }
           />
 
-          {/* Notifications */}
+          {/* Timeout */}
 
-          <EmptyState
-            icon={Bell}
-            title="You're all caught up"
-            description="You have no new notifications."
+          <ErrorState
+            {...getErrorState("timeout")}
+            action={
+              <Button
+                icon={RotateCcw}
+                onClick={() => handleAction("Timeout retry")}
+              >
+                Try Again
+              </Button>
+            }
           />
 
         </div>
+
+      </section>
+
+      {/* Multiple Actions */}
+
+      <section className="mb-section">
+
+        <h2 className="mb-4 text-xl font-semibold">
+          Multiple Recovery Actions
+        </h2>
+
+        <ErrorState
+          {...getErrorState("unexpected")}
+          action={
+            <Button
+              icon={RotateCcw}
+              onClick={() => handleAction("Retry")}
+            >
+              Try Again
+            </Button>
+          }
+          secondaryAction={
+            <Button
+              variant="outline"
+              onClick={() => handleAction("Go home")}
+            >
+              Go Home
+            </Button>
+          }
+        />
 
       </section>
 
@@ -171,21 +189,21 @@ export default function EmptyStatePage() {
 
         <div className="space-y-4">
 
-          <EmptyState
+          <ErrorState
             size="sm"
-            title="Small Empty State"
+            title="Small Error State"
             description="Suitable for small panels and widgets."
           />
 
-          <EmptyState
+          <ErrorState
             size="md"
-            title="Medium Empty State"
+            title="Medium Error State"
             description="Suitable for standard content sections."
           />
 
-          <EmptyState
+          <ErrorState
             size="lg"
-            title="Large Empty State"
+            title="Large Error State"
             description="Suitable for large pages and content areas."
           />
 
@@ -201,11 +219,10 @@ export default function EmptyStatePage() {
           Borderless Variant
         </h2>
 
-        <EmptyState
+        <ErrorState
           bordered={false}
-          icon={FolderOpen}
-          title="Nothing to display"
-          description="An empty state without a surrounding border."
+          title="Unable to load content"
+          description="An error state without a surrounding border."
         />
 
       </section>

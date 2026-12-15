@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import Link from "next/link";
 
 import {
   FolderOpen,
-  CircleAlert,
   Folder,
   ArrowRight,
   RotateCcw,
@@ -19,9 +18,12 @@ import PageContainer from "@/components/layout/PageContainer";
 import {
   LoadingSpinner,
   EmptyState,
+  ErrorState,
 } from "@/components/ui/feedback";
 
 import ProjectCardSkeleton from "@/features/projects/components/ProjectCardSkeleton";
+
+import { getErrorState } from "@/constants/errorStates";
 
 const mockProjects = [
   {
@@ -39,28 +41,53 @@ const mockProjects = [
 export default function UIStatesPage() {
   const [status, setStatus] = useState("idle");
   const [projects, setProjects] = useState([]);
+  const [errorType, setErrorType] = useState(null);
+
+  const requestInProgress = useRef(false);
 
   async function loadProjects(result) {
+    if (requestInProgress.current) return;
+
+    requestInProgress.current = true;
+
     setStatus("loading");
     setProjects([]);
+    setErrorType(null);
 
-    await new Promise((resolve) => {
-      setTimeout(resolve, 1500);
-    });
+    try {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 1500);
+      });
 
-    if (result === "error") {
-      setStatus("error");
-      return;
-    }
+      if (result === "network") {
+        throw new Error("network");
+      }
 
-    if (result === "empty") {
-      setProjects([]);
+      if (result === "server") {
+        throw new Error("server");
+      }
+
+      if (result === "empty") {
+        setProjects([]);
+      } else {
+        setProjects(mockProjects);
+      }
+
       setStatus("success");
-      return;
-    }
 
-    setProjects(mockProjects);
-    setStatus("success");
+    } catch (error) {
+      const type =
+        error.message === "network" ||
+        error.message === "server"
+          ? error.message
+          : "unexpected";
+
+      setErrorType(type);
+      setStatus("error");
+
+    } finally {
+      requestInProgress.current = false;
+    }
   }
 
   const isLoading = status === "loading";
@@ -90,6 +117,14 @@ export default function UIStatesPage() {
           className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-hover"
         >
           Empty State Components
+          <ArrowRight size={16} />
+        </Link>
+
+        <Link
+          href="/design-system/states/error"
+          className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:text-primary-hover"
+        >
+          Error State Components
           <ArrowRight size={16} />
         </Link>
 
@@ -123,9 +158,17 @@ export default function UIStatesPage() {
           <Button
             variant="danger"
             disabled={isLoading}
-            onClick={() => loadProjects("error")}
+            onClick={() => loadProjects("network")}
           >
-            Simulate Error
+            Network Error
+          </Button>
+
+          <Button
+            variant="danger"
+            disabled={isLoading}
+            onClick={() => loadProjects("server")}
+          >
+            Server Error
           </Button>
 
         </div>
@@ -178,37 +221,32 @@ export default function UIStatesPage() {
           </div>
         )}
 
-        {/* Error State */}
+        {/* Reusable Error State */}
 
         {status === "error" && (
-          <Card className="p-card text-center">
-
-            <div className="flex flex-col items-center gap-3">
-
-              <CircleAlert
-                size={40}
-                className="text-danger"
-                aria-hidden="true"
-              />
-
-              <h2 className="text-lg font-semibold">
-                Unable to load projects
-              </h2>
-
-              <p role="alert" className="text-sm text-muted">
-                Something went wrong. Please try again.
-              </p>
-
+          <ErrorState
+            {...getErrorState(errorType)}
+            announce
+            action={
               <Button
-                variant="outline"
+                icon={RotateCcw}
                 onClick={() => loadProjects("success")}
               >
                 Try Again
               </Button>
-
-            </div>
-
-          </Card>
+            }
+            secondaryAction={
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setStatus("idle");
+                  setErrorType(null);
+                }}
+              >
+                Cancel
+              </Button>
+            }
+          />
         )}
 
         {/* Reusable Empty State */}
