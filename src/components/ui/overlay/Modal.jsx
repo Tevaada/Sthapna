@@ -28,6 +28,7 @@ export default function Modal({
   size = "md",
   closeOnBackdrop = true,
   showCloseButton = true,
+  dismissalLocked = false,
   className = "",
 }) {
   const dialogRef = useRef(null);
@@ -59,19 +60,36 @@ export default function Modal({
     };
   }, [open]);
 
-  // Handle Escape key.
+  // Native dialog cancellation must be prevented before the browser closes it.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
 
-  function handleCancel(event) {
-    event.preventDefault();
+    function handleCancel(event) {
+      event.preventDefault();
+      if (!dismissalLocked) onClose?.();
+    }
 
-    onClose?.();
-  }
+    function handleNativeClose() {
+      if (open && dismissalLocked && !dialog.open) {
+        dialog.showModal();
+      }
+    }
+
+    dialog.addEventListener("cancel", handleCancel);
+    dialog.addEventListener("close", handleNativeClose);
+    return () => {
+      dialog.removeEventListener("cancel", handleCancel);
+      dialog.removeEventListener("close", handleNativeClose);
+    };
+  }, [open, dismissalLocked, onClose]);
 
   // Handle backdrop interaction.
 
   function handleBackdropClick(event) {
     if (
       closeOnBackdrop &&
+      !dismissalLocked &&
       event.target === event.currentTarget
     ) {
       onClose?.();
@@ -81,7 +99,7 @@ export default function Modal({
   return (
     <dialog
       ref={dialogRef}
-      onCancel={handleCancel}
+      closedby={dismissalLocked ? "none" : undefined}
       onClick={handleBackdropClick}
       aria-labelledby={
         title ? titleId : undefined
@@ -139,8 +157,9 @@ export default function Modal({
             <button
               type="button"
               onClick={onClose}
+              disabled={dismissalLocked}
               aria-label="Close dialog"
-              className="shrink-0 rounded-md p-2 text-muted transition-colors hover:bg-neutral-soft hover:text-foreground"
+              className="shrink-0 rounded-md p-2 text-muted transition-colors hover:bg-neutral-soft hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <X
                 size={20}

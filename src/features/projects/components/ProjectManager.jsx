@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Plus } from "lucide-react";
 
 import Button from "@/components/ui/Button";
@@ -10,6 +11,16 @@ import {
   ConfirmDialog,
 } from "@/components/ui/overlay";
 
+import {
+  useToast,
+} from "@/components/ui/feedback/ToastProvider";
+
+import {
+  createProject,
+  updateProject,
+  deleteProject,
+} from "@/features/projects/services/projectService";
+
 import ProjectForm from "./ProjectForm";
 import ProjectList from "./ProjectList";
 
@@ -17,144 +28,181 @@ export default function ProjectManager({
   workspaceId,
   initialProjects = [],
 }) {
-  const [projects, setProjects] =
-    useState(initialProjects);
+  const [projects, setProjects] = useState(initialProjects);
+  const [dialog, setDialog] = useState(null);
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const [dialog, setDialog] =
-    useState(null);
+  const processingRef = useRef(false);
 
-  const [selectedProjectId, setSelectedProjectId] =
-    useState(null);
-
-  const [message, setMessage] =
-    useState("");
+  const { showToast } = useToast();
 
   const selectedProject = projects.find(
     (project) => project.id === selectedProjectId
   );
 
-  function closeDialog() {
+  function resetDialog() {
     setDialog(null);
     setSelectedProjectId(null);
   }
 
+  function closeDialog() {
+    if (processingRef.current) {
+      return;
+    }
+
+    resetDialog();
+  }
+
   function openCreateModal() {
+    if (processingRef.current) {
+      return;
+    }
+
     setSelectedProjectId(null);
-    setMessage("");
     setDialog("create");
   }
 
   function openEditModal(projectId) {
+    if (processingRef.current) {
+      return;
+    }
+
     setSelectedProjectId(projectId);
-    setMessage("");
     setDialog("edit");
   }
 
   function openDeleteDialog(projectId) {
+    if (processingRef.current) {
+      return;
+    }
+
     setSelectedProjectId(projectId);
-    setMessage("");
     setDialog("delete");
   }
 
-  // CREATE
+  async function runOperation(operation) {
+    if (processingRef.current) {
+      throw new Error(
+        "Another operation is currently in progress."
+      );
+    }
 
-  function handleCreateProject(projectData) {
-    const newProject = {
-      ...projectData,
-      id: crypto.randomUUID(),
-      workspaceId,
-      status: "Pending",
-      progress: 0,
-      members: [],
-    };
+    processingRef.current = true;
+    setIsProcessing(true);
+
+    try {
+      return await operation();
+
+    } finally {
+      processingRef.current = false;
+      setIsProcessing(false);
+    }
+  }
+
+  async function handleCreateProject(projectData) {
+    const newProject = await runOperation(() =>
+      createProject(workspaceId, projectData)
+    );
 
     setProjects((previousProjects) => [
       ...previousProjects,
       newProject,
     ]);
 
-    setMessage("Project created successfully.");
+    resetDialog();
 
-    closeDialog();
+    showToast({
+      type: "success",
+      title: "Project created",
+      description: `${newProject.name} has been created successfully.`,
+    });
   }
 
-  // UPDATE
+  async function handleUpdateProject(projectData) {
+    if (!selectedProject) {
+      throw new Error("Project could not be found.");
+    }
 
-  function handleUpdateProject(projectData) {
-    if (!selectedProject) return;
+    const updatedProject = await runOperation(() =>
+      updateProject(selectedProject, projectData)
+    );
 
     setProjects((previousProjects) =>
       previousProjects.map((project) =>
-        project.id === selectedProjectId
-          ? {
-              ...project,
-              name: projectData.name,
-              description: projectData.description,
-            }
+        project.id === updatedProject.id
+          ? updatedProject
           : project
       )
     );
 
-    setMessage("Project updated successfully.");
+    resetDialog();
 
-    closeDialog();
+    showToast({
+      type: "success",
+      title: "Project updated",
+      description: "Your project changes have been saved.",
+    });
   }
 
-  // DELETE
-
-  function handleDeleteProject() {
+  async function handleDeleteProject() {
     if (!selectedProject) {
-      throw new Error("Project not found.");
+      throw new Error("Project could not be found.");
     }
+
+    const projectId = selectedProject.id;
+    const projectName = selectedProject.name;
+
+    const result = await runOperation(async () => {
+      const response = await deleteProject(projectId);
+
+      if (!response.success) {
+        throw new Error(
+          "Unable to delete the project. Please try again."
+        );
+      }
+
+      return response;
+    });
 
     setProjects((previousProjects) =>
       previousProjects.filter(
-        (project) => project.id !== selectedProjectId
+        (project) => project.id !== result.projectId
       )
     );
 
-    setMessage("Project deleted successfully.");
+    showToast({
+      type: "success",
+      title: "Project deleted",
+      description: `${projectName} has been removed.`,
+    });
   }
 
   return (
     <div className="min-w-0">
-
-      {/* Responsive Project Toolbar */}
+      {/* Project toolbar */}
 
       <div
         className="
           flex flex-col gap-3
-          @lg:flex-row
-          @lg:items-center
-          @lg:justify-between
+          @lg:flex-row @lg:items-center @lg:justify-between
         "
       >
         <p className="text-sm text-muted">
-          Organize and manage your projects.
+          Create and manage projects in your workspace.
         </p>
 
         <Button
           icon={Plus}
           onClick={openCreateModal}
+          disabled={isProcessing}
           className="w-full @lg:w-auto"
         >
-          New Project
+          Create Project
         </Button>
-
       </div>
 
-      {/* Action Feedback */}
-
-      {message && (
-        <div
-          role="status"
-          className="mt-4 rounded-lg bg-success-soft p-4 text-sm text-success"
-        >
-          {message}
-        </div>
-      )}
-
-      {/* Project Collection */}
+      {/* Project list */}
 
       <ProjectList
         projects={projects}
@@ -163,13 +211,14 @@ export default function ProjectManager({
         onDelete={openDeleteDialog}
       />
 
-      {/* Create Project Modal */}
+      {/* Create project modal */}
 
       <Modal
         open={dialog === "create"}
         onClose={closeDialog}
+        dismissalLocked={isProcessing}
         title="Create Project"
-        description="Provide information about your new project."
+        description="Create a new project in your workspace."
         size="lg"
       >
         {dialog === "create" && (
@@ -181,7 +230,7 @@ export default function ProjectManager({
         )}
       </Modal>
 
-      {/* Edit Project Modal */}
+      {/* Edit project modal */}
 
       <Modal
         open={
@@ -189,6 +238,7 @@ export default function ProjectManager({
           Boolean(selectedProject)
         }
         onClose={closeDialog}
+        dismissalLocked={isProcessing}
         title="Edit Project"
         description="Update your project information."
         size="lg"
@@ -204,18 +254,19 @@ export default function ProjectManager({
         )}
       </Modal>
 
-      {/* Delete Confirmation */}
+      {/* Delete confirmation */}
 
       <ConfirmDialog
         open={dialog === "delete"}
         onClose={closeDialog}
         onConfirm={handleDeleteProject}
         title="Delete Project?"
-        description={`Are you sure you want to delete "${selectedProject?.name ?? "this project"}"?`}
+        description={`Are you sure you want to delete "${
+          selectedProject?.name ?? "this project"
+        }"? This action cannot be undone.`}
         confirmText="Delete Project"
         variant="danger"
       />
-
     </div>
   );
 }

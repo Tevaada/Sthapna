@@ -1,4 +1,5 @@
 import "./globals.css";
+import ToastProvider from "@/components/ui/feedback/ToastProvider";
 
 import {
   inter,
@@ -18,7 +19,9 @@ export default function RootLayout({ children }) {
       className={`${inter.variable} ${notoSansKhmer.variable}`}
     >
       <body className="font-sans antialiased">
-        {children}
+        <ToastProvider>
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );

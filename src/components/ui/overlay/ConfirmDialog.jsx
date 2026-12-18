@@ -105,7 +105,7 @@ export default function ConfirmDialog({
       title={title}
       description={description}
       size="md"
-      closeOnBackdrop={!loading}
+      dismissalLocked={loading}
       showCloseButton={!loading}
       footer={
         <>
