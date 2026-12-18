@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Sthapna
 
-## Getting Started
+Build Ideas Into Reality.
 
-First, run the development server:
+Sthapna is a student project collaboration and management application built with Next.js App Router, React, JavaScript/JSX, Tailwind CSS v4, and Lucide React.
+
+## Getting started
+
+Install the existing dependencies and start the development server:
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Available application routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `/` — Landing page
+- `/login` and `/signup` — Authentication entry pages
+- `/workspaces` — Workspace selection
+- `/workspaces/[workspaceId]/dashboard` — Workspace overview
+- `/workspaces/[workspaceId]/projects` — Project management (mock data)
+- `/workspaces/[workspaceId]/tasks`, `review`, `channels`, `resources`, `notifications`, and `settings` — Workspace feature pages
 
-## Learn More
+## Source organization
 
-To learn more about Next.js, take a look at the following resources:
+- `src/app/` contains routes and route boundaries.
+- `src/components/` contains application layouts and reusable UI components.
+- `src/features/projects/` contains project components and the mock project service.
+- `src/config/`, `src/constants/`, `src/data/`, `src/lib/`, and `src/styles/` contain configuration, shared constants, mock data, utilities, and design tokens.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Inter and Noto Sans Khmer are loaded through the existing Next.js font configuration. The mock project service is available for future asynchronous integration.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Verification
 
-## Deploy on Vercel
+```bash
+npm run lint
+npm run build
+npm run start
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The production server uses the generated build.
