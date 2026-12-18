@@ -4,12 +4,12 @@ import RouteError from "@/components/ui/feedback/RouteError";
 
 export default function AppError({
   error,
-  reset,
+  retry,
 }) {
   return (
     <RouteError
       error={error}
-      reset={reset}
+      retry={retry}
       title="Something went wrong"
       description="Sthapna encountered an unexpected problem. Please try again."
       backHref="/"

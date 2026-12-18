@@ -4,12 +4,12 @@ import RouteError from "@/components/ui/feedback/RouteError";
 
 export default function DashboardError({
   error,
-  reset,
+  retry,
 }) {
   return (
     <RouteError
       error={error}
-      reset={reset}
+      retry={retry}
       title="Unable to load dashboard"
       description="We could not display your workspace dashboard. Please try again."
     />

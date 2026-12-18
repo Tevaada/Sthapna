@@ -16,7 +16,7 @@ import ErrorState from "./ErrorState";
 
 export default function RouteError({
   error,
-  reset,
+  retry,
   title = "Unable to load this page",
   description = "An unexpected error occurred. Please try again.",
   backHref = "/workspaces",
@@ -38,7 +38,7 @@ export default function RouteError({
         action={
           <Button
             icon={RotateCcw}
-            onClick={() => reset()}
+            onClick={() => retry()}
           >
             Try Again
           </Button>
