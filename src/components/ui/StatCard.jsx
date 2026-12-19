@@ -7,19 +7,24 @@ export default function StatCard({
   value,
   icon: Icon,
   description,
+  centerValue = false,
   className = "",
 }) {
   return (
     <Card className={cn("p-card", className)}>
-
       {Icon && (
-        <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-primary">
-
+        <div
+          className="
+            mb-4 flex h-10 w-10
+            items-center justify-center
+            rounded-md bg-primary-soft
+            text-primary
+          "
+        >
           <Icon
             size={22}
             aria-hidden="true"
           />
-
         </div>
       )}
 
@@ -27,7 +32,13 @@ export default function StatCard({
         {title}
       </p>
 
-      <p className="mt-2 text-3xl font-bold text-foreground">
+      <p
+        className={cn(
+          "mt-2 text-3xl font-bold text-foreground",
+          "tabular-nums",
+          centerValue && "w-full text-center"
+        )}
+      >
         {value}
       </p>
 
@@ -36,7 +47,6 @@ export default function StatCard({
           {description}
         </p>
       )}
-
     </Card>
   );
 }

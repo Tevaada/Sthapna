@@ -1,0 +1,162 @@
+export const mockTasks = [
+  {
+    id: "task-001",
+    workspaceId: "1",
+    projectId: "p1",
+    title: "Design dashboard interface",
+    status: "Completed",
+    priority: "High",
+    dueDate: "2026-12-22",
+    assigneeIds: ["user-001"],
+  },
+  {
+    id: "task-002",
+    workspaceId: "1",
+    projectId: "p1",
+    title: "Implement authentication",
+    status: "Completed",
+    priority: "High",
+    dueDate: "2026-12-23",
+    assigneeIds: ["user-001"],
+  },
+  {
+    id: "task-003",
+    workspaceId: "1",
+    projectId: "p1",
+    title: "Develop project management",
+    status: "In Progress",
+    priority: "High",
+    dueDate: "2026-12-25",
+    assigneeIds: ["user-001"],
+  },
+  {
+    id: "task-004",
+    workspaceId: "1",
+    projectId: "p1",
+    title: "Implement task management",
+    status: "Pending",
+    priority: "Medium",
+    dueDate: "2026-12-28",
+    assigneeIds: ["user-001"],
+  },
+  {
+    id: "task-005",
+    workspaceId: "1",
+    projectId: "p2",
+    title: "Design database schema",
+    status: "In Progress",
+    priority: "High",
+    dueDate: "2026-12-26",
+    assigneeIds: [],
+  },
+  {
+    id: "task-006",
+    workspaceId: "1",
+    projectId: "p2",
+    title: "Prepare database documentation",
+    status: "Pending",
+    priority: "Low",
+    dueDate: "2026-12-30",
+    assigneeIds: [],
+  },
+  {
+    id: "task-007",
+    workspaceId: "2",
+    projectId: "p3",
+    title: "Design mobile interface",
+    status: "Completed",
+    priority: "High",
+    dueDate: "2026-12-22",
+    assigneeIds: [],
+  },
+  {
+    id: "task-008",
+    workspaceId: "2",
+    projectId: "p3",
+    title: "Implement home screen",
+    status: "In Progress",
+    priority: "Medium",
+    dueDate: "2026-12-25",
+    assigneeIds: [],
+  },
+  {
+    id: "task-009",
+    workspaceId: "2",
+    projectId: "p3",
+    title: "Test mobile application",
+    status: "Pending",
+    priority: "High",
+    dueDate: "2026-12-29",
+    assigneeIds: [],
+  },
+];
+
+export function getTasksByWorkspaceId(workspaceId) {
+  return mockTasks.filter(
+    (task) => task.workspaceId === workspaceId
+  );
+}
+
+export const mockActivities = [
+  {
+    id: "activity-001",
+    workspaceId: "1",
+    type: "task_completed",
+    actorId: "user-001",
+    actorName: "Demo Student",
+    description: "Completed the dashboard interface design.",
+    projectId: "p1",
+    relatedUserIds: ["user-001"],
+    createdAt: "2026-12-19T09:30:00+07:00",
+  },
+  {
+    id: "activity-002",
+    workspaceId: "1",
+    type: "task_assigned",
+    actorId: "user-002",
+    actorName: "Demo Teacher",
+    description: "Assigned the project management task.",
+    projectId: "p1",
+    relatedUserIds: ["user-001"],
+    createdAt: "2026-12-18T14:20:00+07:00",
+  },
+  {
+    id: "activity-003",
+    workspaceId: "1",
+    type: "project_updated",
+    actorId: "user-002",
+    actorName: "Demo Teacher",
+    description: "Updated the Database System project.",
+    projectId: "p2",
+    relatedUserIds: [],
+    createdAt: "2026-12-18T10:00:00+07:00",
+  },
+  {
+    id: "activity-004",
+    workspaceId: "1",
+    type: "member_joined",
+    actorId: "user-001",
+    actorName: "Demo Student",
+    description: "Joined the workspace.",
+    projectId: null,
+    relatedUserIds: ["user-001"],
+    createdAt: "2026-12-02T08:30:00+07:00",
+  },
+  {
+    id: "activity-005",
+    workspaceId: "2",
+    type: "project_created",
+    actorId: "user-002",
+    actorName: "Demo Teacher",
+    description: "Created the Mobile Application project.",
+    projectId: "p3",
+    relatedUserIds: [],
+    createdAt: "2026-12-05T11:00:00+07:00",
+  },
+];
+
+export function getActivitiesByWorkspaceId(workspaceId) {
+  return mockActivities.filter(
+    (activity) => activity.workspaceId === workspaceId
+  );
+}
