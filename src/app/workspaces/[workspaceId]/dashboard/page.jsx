@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
+
+import { useParams } from "next/navigation";
 
 import {
   Folder,
@@ -15,17 +18,22 @@ import StatCard from "@/components/ui/StatCard";
 
 import ProjectCard from "@/features/projects/components/ProjectCard";
 
-import { getWorkspaceById } from "@/data/workspaces";
+import { useWorkspaces } from "@/features/workspaces/context/WorkspaceProvider";
+
 import { getProjectsByWorkspaceId } from "@/data/projects";
 
-export default async function DashboardPage({ params }) {
-  const { workspaceId } = await params;
+export default function DashboardPage() {
+  const { workspaceId } = useParams();
 
-  const workspace = getWorkspaceById(workspaceId);
+  const { getWorkspaceById } = useWorkspaces();
 
-  if (!workspace) {
-    notFound();
+  const result = getWorkspaceById(workspaceId);
+
+  if (!result) {
+    return null;
   }
+
+  const { workspace } = result;
 
   const projects = getProjectsByWorkspaceId(workspaceId);
 
@@ -62,7 +70,6 @@ export default async function DashboardPage({ params }) {
 
   return (
     <PageContainer>
-
       <PageHeader
         title="Dashboard"
         description={`Welcome to ${workspace.name}.`}
@@ -91,7 +98,6 @@ export default async function DashboardPage({ params }) {
       {/* Workspace Projects */}
 
       <section className="mt-8 @lg:mt-section">
-
         <div
           className="
             mb-4 flex flex-col gap-3
@@ -128,7 +134,13 @@ export default async function DashboardPage({ params }) {
         </div>
 
         {projects.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border bg-surface p-6 text-center">
+          <div
+            className="
+              rounded-lg border border-dashed
+              border-border bg-surface
+              p-6 text-center
+            "
+          >
             <p className="text-sm text-muted">
               No projects available.
             </p>
@@ -149,9 +161,7 @@ export default async function DashboardPage({ params }) {
             ))}
           </div>
         )}
-
       </section>
-
     </PageContainer>
   );
 }

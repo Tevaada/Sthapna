@@ -2,8 +2,10 @@
 import { mockUsers } from "../data/mockUsers";
 
 const REQUEST_DELAY = 1200;
+const USERS_KEY = "sthapna_mock_users";
+const HASH_ITERATIONS = 600000;
 
-const users = mockUsers.map((user) => ({ ...user }));
+// Simulate API request delay.
 
 function delay(ms = REQUEST_DELAY) {
   return new Promise((resolve) => {
@@ -11,9 +13,106 @@ function delay(ms = REQUEST_DELAY) {
   });
 }
 
+// Normalize email addresses.
+
 function normalizeEmail(email) {
   return email.trim().toLowerCase();
 }
+
+// Convert bytes to hexadecimal.
+
+function toHex(bytes) {
+  return Array.from(bytes)
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+// Generate a random password salt.
+
+function generateSalt() {
+  const bytes = crypto.getRandomValues(
+    new Uint8Array(16)
+  );
+
+  return toHex(bytes);
+}
+
+// Hash a password using PBKDF2.
+
+async function hashPassword(password, salt) {
+  const encoder = new TextEncoder();
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(password),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+
+  const hash = await crypto.subtle.deriveBits(
+    {
+      name: "PBKDF2",
+      salt: encoder.encode(salt),
+      iterations: HASH_ITERATIONS,
+      hash: "SHA-256",
+    },
+    key,
+    256
+  );
+
+  return toHex(new Uint8Array(hash));
+}
+
+// Read registered accounts from localStorage.
+
+function getRegisteredUsers() {
+  try {
+    const storedUsers = localStorage.getItem(USERS_KEY);
+
+    if (!storedUsers) {
+      return [];
+    }
+
+    const parsedUsers = JSON.parse(storedUsers);
+
+    if (!Array.isArray(parsedUsers)) {
+      throw new Error("Invalid stored user data.");
+    }
+
+    return parsedUsers;
+  } catch {
+    throw new Error(
+      "Unable to read saved accounts. Please check your browser storage."
+    );
+  }
+}
+
+// Save registered accounts.
+
+function saveRegisteredUsers(users) {
+  try {
+    localStorage.setItem(
+      USERS_KEY,
+      JSON.stringify(users)
+    );
+  } catch {
+    throw new Error(
+      "Unable to save your account. Please check your browser storage."
+    );
+  }
+}
+
+// Combine demo accounts and registered accounts.
+
+function getUsers() {
+  return [
+    ...mockUsers,
+    ...getRegisteredUsers(),
+  ];
+}
+
+// Return public user information only.
 
 function getPublicUser(user) {
   return {
@@ -21,24 +120,61 @@ function getPublicUser(user) {
     fullName: user.fullName,
     email: user.email,
     role: user.role,
-    avatar: user.avatar,
+    avatar: user.avatar ?? null,
   };
 }
 
-// Login
+// Get public profiles for selected users.
+
+export function getPublicUsersByIds(userIds) {
+  if (!Array.isArray(userIds)) {
+    throw new Error("Invalid user IDs.");
+  }
+
+  const requestedIds = new Set(userIds);
+
+  return getUsers()
+    .filter((user) => requestedIds.has(user.id))
+    .map((user) => getPublicUser(user));
+}
+
+// Login.
 
 export async function loginUser(credentials) {
   await delay();
 
   const email = normalizeEmail(credentials.email);
 
+  const users = getUsers();
+
   const user = users.find(
-    (item) =>
-      item.email === email &&
-      item.password === credentials.password
+    (item) => item.email === email
   );
 
   if (!user) {
+    throw new Error("Invalid email or password.");
+  }
+
+  let isPasswordValid = false;
+
+  // Registered accounts use hashed passwords.
+
+  if (user.passwordHash && user.salt) {
+    const enteredPasswordHash = await hashPassword(
+      credentials.password,
+      user.salt
+    );
+
+    isPasswordValid =
+      enteredPasswordHash === user.passwordHash;
+  } else {
+    // Existing demo accounts.
+
+    isPasswordValid =
+      user.password === credentials.password;
+  }
+
+  if (!isPasswordValid) {
     throw new Error("Invalid email or password.");
   }
 
@@ -48,7 +184,7 @@ export async function loginUser(credentials) {
   };
 }
 
-// Registration
+// Registration.
 
 export async function registerUser(userData) {
   await delay();
@@ -75,10 +211,12 @@ export async function registerUser(userData) {
   }
 
   if (!["student", "teacher"].includes(role)) {
-    throw new Error("Please select a valid account type.");
+    throw new Error(
+      "Please select a valid account type."
+    );
   }
 
-  const existingUser = users.find(
+  const existingUser = getUsers().find(
     (user) => user.email === email
   );
 
@@ -88,16 +226,47 @@ export async function registerUser(userData) {
     );
   }
 
+  // Generate password hash.
+
+  const salt = generateSalt();
+
+  const passwordHash = await hashPassword(
+    password,
+    salt
+  );
+
+  // Create the new account.
+
   const newUser = {
     id: crypto.randomUUID(),
     fullName,
     email,
-    password,
+    passwordHash,
+    salt,
     role,
     avatar: null,
   };
 
-  users.push(newUser);
+  // Read the latest saved accounts before writing.
+
+  const registeredUsers = getRegisteredUsers();
+
+  const duplicateUser = registeredUsers.some(
+    (user) => user.email === email
+  );
+
+  if (duplicateUser) {
+    throw new Error(
+      "An account with this email already exists."
+    );
+  }
+
+  // Persist the new account.
+
+  saveRegisteredUsers([
+    ...registeredUsers,
+    newUser,
+  ]);
 
   return {
     success: true,
@@ -105,7 +274,7 @@ export async function registerUser(userData) {
   };
 }
 
-// Logout
+// Logout.
 
 export async function logoutUser() {
   await delay(500);

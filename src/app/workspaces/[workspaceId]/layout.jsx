@@ -1,8 +1,4 @@
-import { notFound } from "next/navigation";
-
-import WorkspaceShell from "@/components/layout/WorkspaceShell";
-
-import { getWorkspaceById } from "@/data/workspaces";
+import WorkspaceGuard from "@/features/workspaces/components/WorkspaceGuard";
 
 export default async function WorkspaceLayout({
   children,
@@ -10,15 +6,9 @@ export default async function WorkspaceLayout({
 }) {
   const { workspaceId } = await params;
 
-  const workspace = getWorkspaceById(workspaceId);
-
-  if (!workspace) {
-    notFound();
-  }
-
   return (
-    <WorkspaceShell workspace={workspace}>
+    <WorkspaceGuard workspaceId={workspaceId}>
       {children}
-    </WorkspaceShell>
+    </WorkspaceGuard>
   );
 }
