@@ -1,6 +1,6 @@
 import "./globals.css";
 import ToastProvider from "@/components/ui/feedback/ToastProvider";
-
+import AuthProvider from "@/features/auth/context/AuthProvider";
 import {
   inter,
   notoSansKhmer,
@@ -19,9 +19,11 @@ export default function RootLayout({ children }) {
       className={`${inter.variable} ${notoSansKhmer.variable}`}
     >
       <body className="font-sans antialiased">
-        <ToastProvider>
-          {children}
-        </ToastProvider>
+        <AuthProvider>
+          <ToastProvider>
+            {children}
+          </ToastProvider>
+        </AuthProvider>
       </body>
     </html>
   );

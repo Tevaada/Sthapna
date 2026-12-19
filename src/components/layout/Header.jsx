@@ -1,15 +1,20 @@
+
+"use client";
+
 import { Menu } from "lucide-react";
 
 import NotificationButton from "./NotificationButton";
 import ProfileMenu from "./ProfileMenu";
 
-import { currentUser } from "@/data/users";
+import { useAuth } from "@/features/auth/context/AuthProvider";
 
 export default function Header({
   workspace,
   onOpenMenu,
   isMobileMenuOpen = false,
 }) {
+  const { user } = useAuth();
+
   return (
     <header
       className="
@@ -87,10 +92,12 @@ export default function Header({
           className="hidden h-8 w-px bg-border sm:block"
         />
 
-        <ProfileMenu
-          user={currentUser}
-          workspaceId={workspace.id}
-        />
+        {user && (
+          <ProfileMenu
+            user={user}
+            workspaceId={workspace.id}
+          />
+        )}
 
       </div>
 
