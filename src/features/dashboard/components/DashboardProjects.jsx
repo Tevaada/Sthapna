@@ -71,10 +71,9 @@ export default function DashboardProjects({
     },
   ];
 
-  const progress = Math.min(
-    100,
-    Math.max(0, summary.averageProgress)
-  );
+  const progress = Number.isFinite(summary.averageProgress)
+    ? Math.min(100, Math.max(0, summary.averageProgress))
+    : 0;
 
   return (
     <section

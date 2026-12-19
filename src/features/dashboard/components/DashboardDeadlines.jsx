@@ -76,6 +76,17 @@ function formatDueDate(value) {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
+function isValidDueDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00Z`);
+
+  return !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value;
+}
+
 function DeadlineItem({
   task,
   projectName,
@@ -112,7 +123,7 @@ function DeadlineItem({
           {task.title}
         </h3>
 
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-1 wrap-break-word text-xs text-muted">
           {projectName}
         </p>
 
@@ -157,11 +168,7 @@ export default function DashboardDeadlines({
     .filter(
       (task) =>
         task.status !== "Completed" &&
-        typeof task.dueDate === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) &&
-        !Number.isNaN(
-          Date.parse(`${task.dueDate}T00:00:00Z`)
-        )
+        isValidDueDate(task.dueDate)
     )
     .sort((first, second) =>
       first.dueDate.localeCompare(second.dueDate)

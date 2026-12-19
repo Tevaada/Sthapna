@@ -109,8 +109,12 @@ export function getDashboardData(
     projects.length > 0
       ? Math.round(
           projects.reduce(
-            (total, project) =>
-              total + (project.progress ?? 0),
+            (total, project) => {
+              const progress = Number(project.progress ?? 0);
+              return total + (Number.isFinite(progress)
+                ? Math.min(100, Math.max(0, progress))
+                : 0);
+            },
             0
           ) / projects.length
         )

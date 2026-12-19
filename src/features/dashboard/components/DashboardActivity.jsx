@@ -54,8 +54,9 @@ function formatActivityDate(value) {
 }
 
 function ActivityItem({ activity }) {
-  const configuration =
-    activityTypes[activity.type] ?? {
+  const configuration = Object.hasOwn(activityTypes, activity.type)
+    ? activityTypes[activity.type]
+    : {
       icon: Activity,
       className: "bg-neutral-soft text-muted",
     };
