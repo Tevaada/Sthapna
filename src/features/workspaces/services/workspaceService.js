@@ -1,4 +1,4 @@
-import { getPublicUsersByIds } from "@/features/auth/services/authService";
+import { getPublicUsersByIds, requireAuthenticatedUser } from "@/features/auth/services/authService";
 
 import {
   readWorkspaceData,
@@ -15,7 +15,41 @@ import {
   canRemoveMember,
 } from "../utils/workspacePermissions";
 
+import {
+  removeWorkspaceProjectAssignments,
+  removeWorkspaceProjects,
+} from "@/features/projects/utils/projectCleanup";
+
+import {
+  getProjectData,
+  saveProjectData,
+  withWorkspaceProjectWriteLock,
+} from "@/features/projects/storage/projectStorage";
+
 const REQUEST_DELAY = 800;
+
+// Coordinate workspace and project storage changes.
+
+function saveWorkspaceWithProjectCleanup(data, cleanup) {
+  const previousProjects = getProjectData();
+  const result = cleanup();
+
+  try {
+    saveWorkspaceData(data);
+  } catch (error) {
+    if (result.removedCount > 0) {
+      try {
+        saveProjectData(previousProjects);
+      } catch {
+        throw new Error(
+          "Workspace changes could not be saved and project cleanup could not be restored. Please reload and contact support."
+        );
+      }
+    }
+
+    throw error;
+  }
+}
 
 // Simulate API requests.
 
@@ -28,9 +62,7 @@ function delay(ms = REQUEST_DELAY) {
 // Validate authenticated user.
 
 function requireUser(user) {
-  if (!user?.id) {
-    throw new Error("Authentication is required.");
-  }
+  requireAuthenticatedUser(user);
 }
 
 // Find a workspace.
@@ -152,7 +184,9 @@ export async function getUserWorkspaces(user) {
   return getUserWorkspacesSnapshot(user);
 }
 
-// Read current authorization synchronously when storage changes in another tab.
+// Read current authorization synchronously
+// when storage changes in another tab.
+
 export function getUserWorkspacesSnapshot(user) {
   requireUser(user);
 
@@ -166,15 +200,15 @@ export function getUserWorkspacesSnapshot(user) {
     );
 
     if (!canAccessWorkspace(membership)) {
-        return [];
+      return [];
     }
 
     return [
       {
         workspace: getWorkspaceDetails(
-        workspace,
-        data.memberships,
-        membership
+          workspace,
+          data.memberships,
+          membership
         ),
 
         membership: { ...membership },
@@ -189,6 +223,7 @@ export async function getWorkspace(workspaceId, user) {
   requireUser(user);
 
   await delay();
+  requireUser(user);
 
   const data = readWorkspaceData();
 
@@ -205,15 +240,15 @@ export async function getWorkspace(workspaceId, user) {
 
   if (!canAccessWorkspace(membership)) {
     throw new Error(
-        "You do not have access to this workspace."
+      "You do not have access to this workspace."
     );
   }
 
   return {
     workspace: getWorkspaceDetails(
-        workspace,
-        data.memberships,
-        membership
+      workspace,
+      data.memberships,
+      membership
     ),
 
     membership: { ...membership },
@@ -230,53 +265,57 @@ export async function createWorkspace(
 
   await delay();
 
-  if (!canCreateWorkspace(user)) {
-    throw new Error(
-      "Only teachers can create workspaces."
-    );
-  }
+  return withWorkspaceProjectWriteLock(() => {
+    requireUser(user);
 
-  const { name, description } =
-    validateWorkspaceData(workspaceData);
+    if (!canCreateWorkspace(user)) {
+      throw new Error(
+        "Only teachers can create workspaces."
+      );
+    }
 
-  const data = readWorkspaceData();
+    const { name, description } =
+      validateWorkspaceData(workspaceData);
 
-  const timestamp = new Date().toISOString();
+    const data = readWorkspaceData();
 
-  const workspace = {
-    id: crypto.randomUUID(),
-    name,
-    description,
-    ownerId: user.id,
-    inviteCode: generateInviteCode(data.workspaces),
-    totalProjects: 0,
-    activeTasks: 0,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
+    const timestamp = new Date().toISOString();
 
-  const membership = {
-    id: crypto.randomUUID(),
-    workspaceId: workspace.id,
-    userId: user.id,
-    role: "owner",
-    joinedAt: timestamp,
-  };
+    const workspace = {
+      id: crypto.randomUUID(),
+      name,
+      description,
+      ownerId: user.id,
+      inviteCode: generateInviteCode(data.workspaces),
+      totalProjects: 0,
+      activeTasks: 0,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
 
-  data.workspaces.push(workspace);
-  data.memberships.push(membership);
+    const membership = {
+      id: crypto.randomUUID(),
+      workspaceId: workspace.id,
+      userId: user.id,
+      role: "owner",
+      joinedAt: timestamp,
+    };
 
-  saveWorkspaceData(data);
+    data.workspaces.push(workspace);
+    data.memberships.push(membership);
 
-  return {
-    workspace: getWorkspaceDetails(
+    saveWorkspaceData(data);
+
+    return {
+      workspace: getWorkspaceDetails(
         workspace,
         data.memberships,
         membership
-    ),
+      ),
 
-    membership,
-  };
+      membership,
+    };
+  });
 }
 
 // Join workspace.
@@ -286,59 +325,70 @@ export async function joinWorkspace(inviteCode, user) {
 
   await delay();
 
-  const code = (inviteCode ?? "")
-    .trim()
-    .toUpperCase();
+  return withWorkspaceProjectWriteLock(() => {
+    requireUser(user);
 
-  if (!code) {
-    throw new Error(
-      "Please enter an invitation code."
+    const code = (inviteCode ?? "")
+      .trim()
+      .toUpperCase();
+
+    if (!code) {
+      throw new Error(
+        "Please enter an invitation code."
+      );
+    }
+
+    const data = readWorkspaceData();
+
+    const workspace = data.workspaces.find(
+      (item) => item.inviteCode === code
     );
-  }
 
-  const data = readWorkspaceData();
+    if (!workspace) {
+      throw new Error("Invalid invitation code.");
+    }
 
-  const workspace = data.workspaces.find(
-    (item) => item.inviteCode === code
-  );
-
-  if (!workspace) {
-    throw new Error("Invalid invitation code.");
-  }
-
-  const existingMembership = findMembership(
-    data,
-    workspace.id,
-    user.id
-  );
-
-  if (existingMembership) {
-    throw new Error(
-      "You are already a member of this workspace."
+    const existingMembership = findMembership(
+      data,
+      workspace.id,
+      user.id
     );
-  }
 
-  const membership = {
-    id: crypto.randomUUID(),
-    workspaceId: workspace.id,
-    userId: user.id,
-    role: "member",
-    joinedAt: new Date().toISOString(),
-  };
+    if (existingMembership) {
+      throw new Error(
+        "You are already a member of this workspace."
+      );
+    }
 
-  data.memberships.push(membership);
+    const membership = {
+      id: crypto.randomUUID(),
+      workspaceId: workspace.id,
+      userId: user.id,
+      role: "member",
+      joinedAt: new Date().toISOString(),
+    };
 
-  saveWorkspaceData(data);
+    data.memberships.push(membership);
 
-  return {
-    workspace: getWorkspaceDetails(
+    // Remove obsolete project assignments before joining.
+
+    saveWorkspaceWithProjectCleanup(data, () =>
+      removeWorkspaceProjectAssignments(
+        workspace.id,
+        user.id
+      )
+    );
+
+    return {
+      workspace: getWorkspaceDetails(
         workspace,
         data.memberships,
         membership
-    ),
+      ),
 
-    membership,
-  };
+      membership,
+    };
+  });
 }
 
 // Update workspace.
@@ -352,53 +402,57 @@ export async function updateWorkspace(
 
   await delay();
 
-  const data = readWorkspaceData();
+  return withWorkspaceProjectWriteLock(() => {
+    requireUser(user);
 
-  const workspace = findWorkspace(
-    data,
-    workspaceId
-  );
+    const data = readWorkspaceData();
 
-  const membership = findMembership(
-    data,
-    workspaceId,
-    user.id
-  );
-
-  if (!canEditWorkspace(membership)) {
-    throw new Error(
-      "Only the workspace owner can edit this workspace."
+    const workspace = findWorkspace(
+      data,
+      workspaceId
     );
-  }
 
-  const { name, description } =
-    validateWorkspaceData(workspaceData);
+    const membership = findMembership(
+      data,
+      workspaceId,
+      user.id
+    );
 
-  const updatedWorkspace = {
-    ...workspace,
-    name,
-    description,
-    updatedAt: new Date().toISOString(),
-  };
+    if (!canEditWorkspace(membership)) {
+      throw new Error(
+        "Only the workspace owner can edit this workspace."
+      );
+    }
 
-  data.workspaces = data.workspaces.map(
-    (item) =>
-      item.id === workspaceId
-        ? updatedWorkspace
-        : item
-  );
+    const { name, description } =
+      validateWorkspaceData(workspaceData);
 
-  saveWorkspaceData(data);
+    const updatedWorkspace = {
+      ...workspace,
+      name,
+      description,
+      updatedAt: new Date().toISOString(),
+    };
 
-  return {
-    workspace: getWorkspaceDetails(
+    data.workspaces = data.workspaces.map(
+      (item) =>
+        item.id === workspaceId
+          ? updatedWorkspace
+          : item
+    );
+
+    saveWorkspaceData(data);
+
+    return {
+      workspace: getWorkspaceDetails(
         updatedWorkspace,
         data.memberships,
         membership
-    ),
+      ),
 
-    membership: { ...membership },
-  };
+      membership: { ...membership },
+    };
+  });
 }
 
 // Leave workspace.
@@ -411,38 +465,51 @@ export async function leaveWorkspace(
 
   await delay();
 
-  const data = readWorkspaceData();
+  return withWorkspaceProjectWriteLock(() => {
+    requireUser(user);
 
-  findWorkspace(data, workspaceId);
+    const data = readWorkspaceData();
 
-  const membership = findMembership(
-    data,
-    workspaceId,
-    user.id
-  );
+    findWorkspace(data, workspaceId);
 
-  if (!membership) {
-    throw new Error(
-      "You are not a member of this workspace."
+    const membership = findMembership(
+      data,
+      workspaceId,
+      user.id
     );
-  }
 
-  if (!canLeaveWorkspace(membership)) {
-    throw new Error(
-      "Workspace owners cannot leave their own workspace."
+    if (!membership) {
+      throw new Error(
+        "You are not a member of this workspace."
+      );
+    }
+
+    if (!canLeaveWorkspace(membership)) {
+      throw new Error(
+        "Workspace owners cannot leave their own workspace."
+      );
+    }
+
+    // Remove the workspace membership.
+
+    data.memberships = data.memberships.filter(
+      (item) => item.id !== membership.id
     );
-  }
 
-  data.memberships = data.memberships.filter(
-    (item) => item.id !== membership.id
-  );
+    // Remove the departing user's project assignments.
 
-  saveWorkspaceData(data);
+    saveWorkspaceWithProjectCleanup(data, () =>
+      removeWorkspaceProjectAssignments(
+        workspaceId,
+        user.id
+      )
+    );
 
-  return {
-    success: true,
-    workspaceId,
-  };
+    return {
+      success: true,
+      workspaceId,
+    };
+  });
 }
 
 // Delete workspace.
@@ -455,39 +522,49 @@ export async function deleteWorkspace(
 
   await delay();
 
-  const data = readWorkspaceData();
+  return withWorkspaceProjectWriteLock(() => {
+    requireUser(user);
 
-  findWorkspace(data, workspaceId);
+    const data = readWorkspaceData();
 
-  const membership = findMembership(
-    data,
-    workspaceId,
-    user.id
-  );
+    findWorkspace(data, workspaceId);
 
-  if (!canDeleteWorkspace(membership)) {
-    throw new Error(
-      "Only the workspace owner can delete this workspace."
+    const membership = findMembership(
+      data,
+      workspaceId,
+      user.id
     );
-  }
 
-  data.workspaces = data.workspaces.filter(
-    (workspace) => workspace.id !== workspaceId
-  );
+    if (!canDeleteWorkspace(membership)) {
+      throw new Error(
+        "Only the workspace owner can delete this workspace."
+      );
+    }
 
-  data.memberships = data.memberships.filter(
-    (item) => item.workspaceId !== workspaceId
-  );
+    // Remove the workspace.
 
-  saveWorkspaceData(data);
+    data.workspaces = data.workspaces.filter(
+      (workspace) => workspace.id !== workspaceId
+    );
 
-  return {
-    success: true,
-    workspaceId,
-  };
+    // Remove all associated workspace memberships.
+
+    data.memberships = data.memberships.filter(
+      (item) => item.workspaceId !== workspaceId
+    );
+
+    // Remove all associated projects and assignments.
+
+    saveWorkspaceWithProjectCleanup(data, () =>
+      removeWorkspaceProjects(workspaceId)
+    );
+
+    return {
+      success: true,
+      workspaceId,
+    };
+  });
 }
-
-// Get workspace memberships.
 
 // Get workspace memberships with public user profiles.
 
@@ -498,6 +575,7 @@ export async function getWorkspaceMembers(
   requireUser(user);
 
   await delay();
+  requireUser(user);
 
   const data = readWorkspaceData();
 
@@ -555,6 +633,7 @@ export async function getWorkspaceMembers(
     return first.role === "owner" ? -1 : 1;
   });
 }
+
 // Remove a member from a workspace.
 
 export async function removeWorkspaceMember(
@@ -566,74 +645,85 @@ export async function removeWorkspaceMember(
 
   await delay();
 
-  const data = readWorkspaceData();
+  return withWorkspaceProjectWriteLock(() => {
+    requireUser(user);
 
-  findWorkspace(data, workspaceId);
+    const data = readWorkspaceData();
 
-  // Find the current user's membership.
+    findWorkspace(data, workspaceId);
 
-  const currentMembership = findMembership(
-    data,
-    workspaceId,
-    user.id
-  );
+    // Find the current user's membership.
 
-  // Verify management permission.
-
-  if (!canManageMembers(currentMembership)) {
-    throw new Error(
-      "Only the workspace owner can remove members."
+    const currentMembership = findMembership(
+      data,
+      workspaceId,
+      user.id
     );
-  }
 
-  // Find the target membership.
+    // Verify management permission.
 
-  const targetMembership = data.memberships.find(
-    (item) =>
-      item.id === membershipId &&
-      item.workspaceId === workspaceId
-  );
+    if (!canManageMembers(currentMembership)) {
+      throw new Error(
+        "Only the workspace owner can remove members."
+      );
+    }
 
-  if (!targetMembership) {
-    throw new Error(
-      "Workspace member not found."
-    );
-  }
+    // Find the target membership.
 
-  // Verify removal permission.
-
-  if (
-    !canRemoveMember(
-      currentMembership,
-      targetMembership
-    )
-  ) {
-    throw new Error(
-      "This member cannot be removed from the workspace."
-    );
-  }
-
-  // Remove the membership.
-
-  data.memberships = data.memberships.filter(
-    (item) =>
-      !(
+    const targetMembership = data.memberships.find(
+      (item) =>
         item.id === membershipId &&
         item.workspaceId === workspaceId
+    );
+
+    if (!targetMembership) {
+      throw new Error(
+        "Workspace member not found."
+      );
+    }
+
+    // Verify removal permission.
+
+    if (
+      !canRemoveMember(
+        currentMembership,
+        targetMembership
       )
-  );
+    ) {
+      throw new Error(
+        "This member cannot be removed from the workspace."
+      );
+    }
 
-  // Persist the updated data.
+    // Remove the workspace membership.
 
-  saveWorkspaceData(data);
+    data.memberships = data.memberships.filter(
+      (item) =>
+        !(
+          item.id === membershipId &&
+          item.workspaceId === workspaceId
+        )
+    );
 
-  return {
-    success: true,
-    workspaceId,
-    membershipId,
-    removedUserId: targetMembership.userId,
-    memberCount: data.memberships.filter(
-      (item) => item.workspaceId === workspaceId
-    ).length,
-  };
+    // Remove the target user's project assignments
+    // and persist the updated workspace data.
+
+    saveWorkspaceWithProjectCleanup(data, () =>
+      removeWorkspaceProjectAssignments(
+        workspaceId,
+        targetMembership.userId
+      )
+    );
+
+    return {
+      success: true,
+      workspaceId,
+      membershipId,
+      removedUserId: targetMembership.userId,
+
+      memberCount: data.memberships.filter(
+        (item) => item.workspaceId === workspaceId
+      ).length,
+    };
+  });
 }

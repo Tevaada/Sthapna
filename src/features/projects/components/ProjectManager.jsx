@@ -1,50 +1,98 @@
-
 "use client";
 
-import { useState, useRef } from "react";
-import { Plus } from "lucide-react";
+import {
+  useState,
+  useRef,
+} from "react";
+
+import {
+  Plus,
+  LoaderCircle,
+  CircleAlert,
+  RefreshCw,
+} from "lucide-react";
 
 import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 
 import {
   Modal,
   ConfirmDialog,
 } from "@/components/ui/overlay";
 
-import {
-  useToast,
-} from "@/components/ui/feedback/ToastProvider";
+import { useToast } from "@/components/ui/feedback/ToastProvider";
 
-import {
-  createProject,
-  updateProject,
-  deleteProject,
-} from "@/features/projects/services/projectService";
+import { useAuth } from "@/features/auth/context/AuthProvider";
 
-import ProjectForm from "./ProjectForm";
+import { useWorkspaces } from "@/features/workspaces/context/WorkspaceProvider";
+
+import { useProjects } from "../context/ProjectProvider";
+
+import { canManageProjects } from "../utils/projectPermissions";
+
 import ProjectList from "./ProjectList";
+import ProjectForm from "./ProjectForm";
+import ProjectMembersModal from "./ProjectMembersModal";
 
-export default function ProjectManager({
-  workspaceId,
-  initialProjects = [],
-}) {
-  const [projects, setProjects] = useState(initialProjects);
-  const [dialog, setDialog] = useState(null);
-  const [selectedProjectId, setSelectedProjectId] = useState(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+export default function ProjectManager() {
+  const { user } = useAuth();
 
-  const processingRef = useRef(false);
+  const { getWorkspaceById } = useWorkspaces();
+
+  const {
+    workspaceId,
+    projects,
+    isLoading,
+    error,
+    refreshProjects,
+    getProjectById,
+    createProject,
+    updateProject,
+    deleteProject,
+  } = useProjects();
 
   const { showToast } = useToast();
 
-  const selectedProject = projects.find(
-    (project) => project.id === selectedProjectId
+  const workspaceResult =
+    getWorkspaceById(workspaceId);
+
+  const membership =
+    workspaceResult?.membership;
+
+  const isManager = canManageProjects(
+    user,
+    membership,
+    workspaceId
   );
+
+  const [dialog, setDialog] = useState(null);
+
+  const [selectedProjectId, setSelectedProjectId] =
+    useState(null);
+
+  const [isProcessing, setIsProcessing] =
+    useState(false);
+
+  const processingRef = useRef(false);
+
+  const selectedProject = selectedProjectId
+    ? getProjectById(selectedProjectId)
+    : null;
+
+  const canUseActions =
+    isManager &&
+    !isLoading &&
+    !error &&
+    !isProcessing;
+
+  // Reset dialog state.
 
   function resetDialog() {
     setDialog(null);
     setSelectedProjectId(null);
   }
+
+  // Close the current dialog.
 
   function closeDialog() {
     if (processingRef.current) {
@@ -54,8 +102,13 @@ export default function ProjectManager({
     resetDialog();
   }
 
+  // Open the create project modal.
+
   function openCreateModal() {
-    if (processingRef.current) {
+    if (
+      !canUseActions ||
+      processingRef.current
+    ) {
       return;
     }
 
@@ -63,8 +116,14 @@ export default function ProjectManager({
     setDialog("create");
   }
 
+  // Open the edit project modal.
+
   function openEditModal(projectId) {
-    if (processingRef.current) {
+    if (
+      !canUseActions ||
+      processingRef.current ||
+      !getProjectById(projectId)
+    ) {
       return;
     }
 
@@ -72,8 +131,14 @@ export default function ProjectManager({
     setDialog("edit");
   }
 
-  function openDeleteDialog(projectId) {
-    if (processingRef.current) {
+  // Open the delete confirmation dialog.
+
+  function openDeleteModal(projectId) {
+    if (
+      !canUseActions ||
+      processingRef.current ||
+      !getProjectById(projectId)
+    ) {
       return;
     }
 
@@ -81,10 +146,33 @@ export default function ProjectManager({
     setDialog("delete");
   }
 
+  // Open the project members modal.
+
+  function openMembersModal(projectId) {
+    if (
+      !canUseActions ||
+      processingRef.current ||
+      !getProjectById(projectId)
+    ) {
+      return;
+    }
+
+    setSelectedProjectId(projectId);
+    setDialog("members");
+  }
+
+  // Prevent overlapping project operations.
+
   async function runOperation(operation) {
+    if (!isManager) {
+      throw new Error(
+        "You do not have permission to manage projects."
+      );
+    }
+
     if (processingRef.current) {
       throw new Error(
-        "Another operation is currently in progress."
+        "Another operation is already in progress."
       );
     }
 
@@ -93,46 +181,44 @@ export default function ProjectManager({
 
     try {
       return await operation();
-
     } finally {
       processingRef.current = false;
       setIsProcessing(false);
     }
   }
 
-  async function handleCreateProject(projectData) {
-    const newProject = await runOperation(() =>
-      createProject(workspaceId, projectData)
-    );
+  // Create project.
 
-    setProjects((previousProjects) => [
-      ...previousProjects,
-      newProject,
-    ]);
+  async function handleCreateProject(projectData) {
+    const project = await runOperation(() =>
+      createProject(projectData)
+    );
 
     resetDialog();
 
     showToast({
       type: "success",
       title: "Project created",
-      description: `${newProject.name} has been created successfully.`,
+      description:
+        `${project.name} was created successfully.`,
     });
+
+    return project;
   }
+
+  // Update project.
 
   async function handleUpdateProject(projectData) {
     if (!selectedProject) {
-      throw new Error("Project could not be found.");
+      throw new Error(
+        "The selected project is no longer available."
+      );
     }
 
-    const updatedProject = await runOperation(() =>
-      updateProject(selectedProject, projectData)
-    );
-
-    setProjects((previousProjects) =>
-      previousProjects.map((project) =>
-        project.id === updatedProject.id
-          ? updatedProject
-          : project
+    const project = await runOperation(() =>
+      updateProject(
+        selectedProject.id,
+        projectData
       )
     );
 
@@ -141,132 +227,227 @@ export default function ProjectManager({
     showToast({
       type: "success",
       title: "Project updated",
-      description: "Your project changes have been saved.",
+      description:
+        `${project.name} was updated successfully.`,
     });
+
+    return project;
   }
+
+  // Delete project.
 
   async function handleDeleteProject() {
     if (!selectedProject) {
-      throw new Error("Project could not be found.");
+      throw new Error(
+        "The selected project is no longer available."
+      );
     }
 
     const projectId = selectedProject.id;
     const projectName = selectedProject.name;
 
-    const result = await runOperation(async () => {
-      const response = await deleteProject(projectId);
-
-      if (!response.success) {
-        throw new Error(
-          "Unable to delete the project. Please try again."
-        );
-      }
-
-      return response;
-    });
-
-    setProjects((previousProjects) =>
-      previousProjects.filter(
-        (project) => project.id !== result.projectId
-      )
+    const result = await runOperation(() =>
+      deleteProject(projectId)
     );
+
+    if (!result?.success) {
+      throw new Error(
+        "Unable to delete the project."
+      );
+    }
+
+    resetDialog();
 
     showToast({
       type: "success",
       title: "Project deleted",
-      description: `${projectName} has been removed.`,
+      description:
+        `${projectName} was deleted successfully.`,
     });
+
+    return result;
   }
 
   return (
-    <div className="min-w-0">
+    <>
       {/* Project toolbar */}
 
-      <div
-        className="
-          flex flex-col gap-3
-          @lg:flex-row @lg:items-center @lg:justify-between
-        "
-      >
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-muted">
-          Create and manage projects in your workspace.
+          {isManager
+            ? "Create and manage projects in your workspace."
+            : "View projects assigned to you in this workspace."}
         </p>
 
-        <Button
-          icon={Plus}
-          onClick={openCreateModal}
-          disabled={isProcessing}
-          className="w-full @lg:w-auto"
-        >
-          Create Project
-        </Button>
+        {isManager && (
+          <Button
+            icon={Plus}
+            disabled={!canUseActions}
+            onClick={openCreateModal}
+          >
+            Create Project
+          </Button>
+        )}
       </div>
 
-      {/* Project list */}
+      {/* Loading state */}
 
-      <ProjectList
-        projects={projects}
-        onCreate={openCreateModal}
-        onEdit={openEditModal}
-        onDelete={openDeleteDialog}
-      />
+      {isLoading && projects.length === 0 ? (
+        <Card className="mt-8 p-card">
+          <div
+            role="status"
+            className="flex flex-col items-center justify-center gap-3 py-10"
+          >
+            <LoaderCircle
+              size={28}
+              className="animate-spin text-primary"
+            />
 
-      {/* Create project modal */}
+            <p className="text-sm text-muted">
+              Loading projects...
+            </p>
+          </div>
+        </Card>
+      ) : error ? (
+        /* Error state */
 
-      <Modal
-        open={dialog === "create"}
-        onClose={closeDialog}
-        dismissalLocked={isProcessing}
-        title="Create Project"
-        description="Create a new project in your workspace."
-        size="lg"
-      >
-        {dialog === "create" && (
-          <ProjectForm
-            mode="create"
-            onSubmit={handleCreateProject}
-            onCancel={closeDialog}
+        <Card className="mt-8 p-card">
+          <div
+            role="alert"
+            className="flex flex-col items-center gap-3 py-8 text-center"
+          >
+            <CircleAlert
+              size={28}
+              className="text-danger"
+            />
+
+            <h3 className="font-semibold text-foreground">
+              Unable to load projects
+            </h3>
+
+            <p className="text-sm text-muted">
+              {error}
+            </p>
+
+            <Button
+              variant="outline"
+              icon={RefreshCw}
+              onClick={refreshProjects}
+            >
+              Try Again
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        /* Project list */
+
+        <ProjectList
+          projects={projects}
+          isManager={isManager}
+          onCreate={
+            canUseActions
+              ? openCreateModal
+              : undefined
+          }
+          onEdit={
+            canUseActions
+              ? openEditModal
+              : undefined
+          }
+          onDelete={
+            canUseActions
+              ? openDeleteModal
+              : undefined
+          }
+          onManageMembers={
+            canUseActions
+              ? openMembersModal
+              : undefined
+          }
+        />
+      )}
+
+      {/* Manager-only dialogs */}
+
+      {isManager && (
+        <>
+          {/* Create project */}
+
+          <Modal
+            open={dialog === "create"}
+            onClose={closeDialog}
+            title="Create Project"
+            description="Create a new project in this workspace."
+            dismissalLocked={isProcessing}
+          >
+            {dialog === "create" && (
+              <ProjectForm
+                mode="create"
+                onSubmit={handleCreateProject}
+                onCancel={closeDialog}
+              />
+            )}
+          </Modal>
+
+          {/* Edit project */}
+
+          <Modal
+            open={
+              dialog === "edit" &&
+              Boolean(selectedProject)
+            }
+            onClose={closeDialog}
+            title="Edit Project"
+            description="Update the project information."
+            dismissalLocked={isProcessing}
+          >
+            {dialog === "edit" &&
+              selectedProject && (
+                <ProjectForm
+                  key={selectedProject.id}
+                  mode="edit"
+                  initialValues={selectedProject}
+                  onSubmit={handleUpdateProject}
+                  onCancel={closeDialog}
+                />
+              )}
+          </Modal>
+
+          {/* Delete project */}
+
+          <ConfirmDialog
+            open={
+              dialog === "delete" &&
+              (
+                Boolean(selectedProject) ||
+                isProcessing
+              )
+            }
+            onClose={closeDialog}
+            onConfirm={handleDeleteProject}
+            title="Delete Project?"
+            description={
+              selectedProject
+                ? `Are you sure you want to delete "${selectedProject.name}"? This action cannot be undone.`
+                : "This action cannot be undone."
+            }
+            confirmText="Delete Project"
+            variant="danger"
           />
-        )}
-      </Modal>
 
-      {/* Edit project modal */}
+          {/* Manage project members */}
 
-      <Modal
-        open={
-          dialog === "edit" &&
-          Boolean(selectedProject)
-        }
-        onClose={closeDialog}
-        dismissalLocked={isProcessing}
-        title="Edit Project"
-        description="Update your project information."
-        size="lg"
-      >
-        {dialog === "edit" && selectedProject && (
-          <ProjectForm
-            key={selectedProject.id}
-            mode="edit"
-            initialValues={selectedProject}
-            onSubmit={handleUpdateProject}
-            onCancel={closeDialog}
-          />
-        )}
-      </Modal>
-
-      {/* Delete confirmation */}
-
-      <ConfirmDialog
-        open={dialog === "delete"}
-        onClose={closeDialog}
-        onConfirm={handleDeleteProject}
-        title="Delete Project?"
-        description={`Are you sure you want to delete "${
-          selectedProject?.name ?? "this project"
-        }"? This action cannot be undone.`}
-        confirmText="Delete Project"
-        variant="danger"
-      />
-    </div>
+          {dialog === "members" &&
+            selectedProject && (
+              <ProjectMembersModal
+                key={selectedProject.id}
+                open
+                project={selectedProject}
+                onClose={closeDialog}
+              />
+            )}
+        </>
+      )}
+    </>
   );
 }

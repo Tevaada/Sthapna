@@ -1,5 +1,9 @@
 import WorkspaceGuard from "@/features/workspaces/components/WorkspaceGuard";
 
+import {
+  ProjectProvider,
+} from "@/features/projects/context/ProjectProvider";
+
 export default async function WorkspaceLayout({
   children,
   params,
@@ -8,7 +12,12 @@ export default async function WorkspaceLayout({
 
   return (
     <WorkspaceGuard workspaceId={workspaceId}>
-      {children}
+      <ProjectProvider
+        key={workspaceId}
+        workspaceId={workspaceId}
+      >
+        {children}
+      </ProjectProvider>
     </WorkspaceGuard>
   );
 }

@@ -138,6 +138,30 @@ export function getPublicUsersByIds(userIds) {
     .map((user) => getPublicUser(user));
 }
 
+// Validate a service caller against the current browser session and account.
+export function requireAuthenticatedUser(user) {
+  let session;
+
+  try {
+    session = JSON.parse(sessionStorage.getItem("sthapna_session"));
+  } catch {
+    throw new Error("Authentication is required.");
+  }
+
+  if (!user?.id || session?.id !== user.id || session.role !== user.role) {
+    throw new Error("Authentication is required.");
+  }
+
+  const account = getPublicUsersByIds([user.id])[0];
+
+  if (!account || account.role !== user.role ||
+      !["student", "teacher"].includes(account.role)) {
+    throw new Error("Authentication is required.");
+  }
+
+  return account;
+}
+
 // Login.
 
 export async function loginUser(credentials) {

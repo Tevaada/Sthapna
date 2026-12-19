@@ -4,6 +4,7 @@ import {
   Folder,
   Pencil,
   Trash2,
+  Users,
 } from "lucide-react";
 
 import Card, {
@@ -13,9 +14,7 @@ import Card, {
 } from "@/components/ui/Card";
 
 import Badge from "@/components/ui/Badge";
-
 import Progress from "@/components/ui/Progress";
-
 import AvatarGroup from "@/components/ui/AvatarGroup";
 
 import {
@@ -24,80 +23,83 @@ import {
   DropdownSeparator,
 } from "@/components/ui/overlay";
 
-import {
-  projectStatusConfig,
-} from "@/constants/projectStatus";
+import { projectStatusConfig } from "@/constants/projectStatus";
 
 export default function ProjectCard({
   project,
   onEdit,
   onDelete,
+  onManageMembers,
 }) {
-  const status =
-    projectStatusConfig[project.status] ?? {
-      label: project.status || "Unknown",
-      variant: "default",
-    };
+  const status = Object.hasOwn(
+    projectStatusConfig,
+    project.status
+  )
+    ? projectStatusConfig[project.status]
+    : {
+        label: project.status || "Unknown",
+        variant: "default",
+      };
 
   const members = project.members ?? [];
-
   const progress = project.progress ?? 0;
 
+  const canEdit = typeof onEdit === "function";
+
+  const canDelete = typeof onDelete === "function";
+
+  const canManageMembers =
+    typeof onManageMembers === "function";
+
   const hasActions =
-    typeof onEdit === "function" ||
-    typeof onDelete === "function";
+    canEdit || canDelete || canManageMembers;
 
   return (
     <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
-
       <CardHeader>
-
-        {/* Project Header */}
-
         <div className="flex flex-wrap items-center justify-between gap-3">
-
           <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-primary">
-
             <Folder
               size={22}
               aria-hidden="true"
             />
-
           </div>
 
           <div className="flex items-center gap-2">
-
-            <Badge
-              variant={status.variant}
-              dot
-            >
+            <Badge variant={status.variant} dot>
               {status.label}
             </Badge>
-
-            {/* Project Actions */}
 
             {hasActions && (
               <Dropdown
                 label={`Actions for ${project.name}`}
               >
-
-                {typeof onEdit === "function" && (
+                {canEdit && (
                   <DropdownItem
                     icon={Pencil}
-                    onClick={() =>
-                      onEdit(project.id)
-                    }
+                    onClick={() => onEdit(project.id)}
                   >
                     Edit Project
                   </DropdownItem>
                 )}
 
-                {typeof onEdit === "function" &&
-                  typeof onDelete === "function" && (
+                {canManageMembers && (
+                  <DropdownItem
+                    icon={Users}
+                    onClick={() =>
+                      onManageMembers(project.id)
+                    }
+                  >
+                    Manage Members
+                  </DropdownItem>
+                )}
+
+                {canDelete &&
+                  (canEdit || canManageMembers) && (
                     <DropdownSeparator />
                   )}
 
-                {typeof onDelete === "function" && (
+                {canDelete && (
                   <DropdownItem
                     icon={Trash2}
                     variant="danger"
@@ -108,15 +110,10 @@ export default function ProjectCard({
                     Delete Project
                   </DropdownItem>
                 )}
-
               </Dropdown>
             )}
-
           </div>
-
         </div>
-
-        {/* Project Information */}
 
         <h3 className="mt-3 break-words text-lg font-semibold text-foreground">
           {project.name}
@@ -126,13 +123,9 @@ export default function ProjectCard({
           {project.description ||
             "No description provided."}
         </p>
-
       </CardHeader>
 
-      {/* Project Progress */}
-
       <CardContent className="flex-1">
-
         <Progress
           value={progress}
           label="Project Progress"
@@ -142,13 +135,9 @@ export default function ProjectCard({
               : "primary"
           }
         />
-
       </CardContent>
 
-      {/* Project Members */}
-
       <CardFooter className="justify-between">
-
         {members.length > 0 ? (
           <AvatarGroup
             members={members}
@@ -167,9 +156,7 @@ export default function ProjectCard({
             ? "member"
             : "members"}
         </span>
-
       </CardFooter>
-
     </Card>
   );
 }

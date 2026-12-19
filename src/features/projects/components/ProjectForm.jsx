@@ -1,12 +1,24 @@
-
 "use client";
 
 import { useState, useRef } from "react";
-import { Folder, Plus, Save } from "lucide-react";
+
+import {
+  Folder,
+  Plus,
+  Save,
+} from "lucide-react";
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/form/Input";
 import Textarea from "@/components/ui/form/Textarea";
+
+import {
+  PROJECT_LIMITS,
+} from "@/features/projects/constants/projectConstants";
+
+import {
+  validateProjectData,
+} from "@/features/projects/utils/projectValidation";
 
 export default function ProjectForm({
   mode = "create",
@@ -19,11 +31,21 @@ export default function ProjectForm({
   const [form, setForm] = useState({
     name: initialValues.name ?? "",
     description: initialValues.description ?? "",
+    startDate: initialValues.startDate ?? "",
+    dueDate: initialValues.dueDate ?? "",
   });
 
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [
+    submitError,
+    setSubmitError,
+  ] = useState("");
+
+  const [
+    isSubmitting,
+    setIsSubmitting,
+  ] = useState(false);
 
   const submittingRef = useRef(false);
 
@@ -38,27 +60,12 @@ export default function ProjectForm({
     setErrors((previous) => ({
       ...previous,
       [name]: "",
+      ...(name === "startDate"
+        ? { dueDate: "" }
+        : {}),
     }));
 
     setSubmitError("");
-  }
-
-  function validate() {
-    const newErrors = {};
-
-    if (!form.name.trim()) {
-      newErrors.name = "Project name is required.";
-    } else if (form.name.trim().length < 3) {
-      newErrors.name =
-        "Project name must contain at least 3 characters.";
-    }
-
-    if (form.description.length > 200) {
-      newErrors.description =
-        "Description cannot exceed 200 characters.";
-    }
-
-    return newErrors;
   }
 
   async function handleSubmit(event) {
@@ -68,12 +75,13 @@ export default function ProjectForm({
       return;
     }
 
-    const validationErrors = validate();
+    const validation =
+      validateProjectData(form);
 
-    setErrors(validationErrors);
+    setErrors(validation.errors);
     setSubmitError("");
 
-    if (Object.keys(validationErrors).length > 0) {
+    if (!validation.isValid) {
       return;
     }
 
@@ -81,17 +89,18 @@ export default function ProjectForm({
     setIsSubmitting(true);
 
     try {
-      await onSubmit?.({
-        name: form.name.trim(),
-        description: form.description.trim(),
-      });
-
+      await onSubmit?.(
+        validation.values
+      );
     } catch (error) {
+      if (error.fieldErrors) {
+        setErrors(error.fieldErrors);
+      }
+
       setSubmitError(
         error.message ||
         "Unable to save the project. Please try again."
       );
-
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -105,6 +114,8 @@ export default function ProjectForm({
       aria-busy={isSubmitting}
       className="space-y-5"
     >
+      {/* Project name */}
+
       <Input
         label="Project Name"
         name="name"
@@ -113,9 +124,14 @@ export default function ProjectForm({
         value={form.name}
         onChange={handleChange}
         error={errors.name}
+        maxLength={
+          PROJECT_LIMITS.NAME_MAX_LENGTH
+        }
         disabled={isSubmitting}
         required
       />
+
+      {/* Description */}
 
       <Textarea
         label="Description"
@@ -124,18 +140,48 @@ export default function ProjectForm({
         value={form.description}
         onChange={handleChange}
         error={errors.description}
-        helperText={`${form.description.length}/200 characters`}
-        maxLength={200}
+        helperText={`${form.description.length}/${PROJECT_LIMITS.DESCRIPTION_MAX_LENGTH} characters`}
+        maxLength={
+          PROJECT_LIMITS.DESCRIPTION_MAX_LENGTH
+        }
         rows={4}
         disabled={isSubmitting}
       />
+
+      {/* Project schedule */}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Input
+          label="Start Date (Optional)"
+          name="startDate"
+          type="date"
+          value={form.startDate}
+          onChange={handleChange}
+          error={errors.startDate}
+          disabled={isSubmitting}
+        />
+
+        <Input
+          label="Due Date (Optional)"
+          name="dueDate"
+          type="date"
+          value={form.dueDate}
+          min={form.startDate || undefined}
+          onChange={handleChange}
+          error={errors.dueDate}
+          disabled={isSubmitting}
+        />
+      </div>
+
+      {/* Submission error */}
 
       {submitError && (
         <div
           role="alert"
           className="
             rounded-lg border border-danger/20
-            bg-danger-soft p-4 text-sm text-danger
+            bg-danger-soft p-4
+            text-sm text-danger
           "
         >
           <p className="font-semibold">
@@ -148,9 +194,12 @@ export default function ProjectForm({
         </div>
       )}
 
+      {/* Form actions */}
+
       <div
         className="
-          flex flex-col gap-3 border-t border-border pt-5
+          flex flex-col gap-3
+          border-t border-border pt-5
           sm:flex-row sm:justify-end
         "
       >
@@ -171,12 +220,16 @@ export default function ProjectForm({
           icon={isEdit ? Save : Plus}
           loading={isSubmitting}
           loadingText={
-            isEdit ? "Saving..." : "Creating..."
+            isEdit
+              ? "Saving..."
+              : "Creating..."
           }
           disabled={isSubmitting}
           className="w-full sm:w-auto"
         >
-          {isEdit ? "Save Changes" : "Create Project"}
+          {isEdit
+            ? "Save Changes"
+            : "Create Project"}
         </Button>
       </div>
     </form>
