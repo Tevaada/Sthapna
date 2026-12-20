@@ -19,10 +19,22 @@ import * as projectService from "../services/persistentProjectService";
 
 import * as projectMemberService from "../services/projectMemberService";
 
-import { PROJECT_STORAGE_KEY, WORKSPACE_PROJECT_CHANGE_EVENT } from "../storage/projectStorage";
-import { getDashboardData, getDashboardDataAsync } from "@/features/dashboard/services/dashboardService";
+import {
+  PROJECT_STORAGE_KEY,
+  WORKSPACE_PROJECT_CHANGE_EVENT,
+} from "../storage/projectStorage";
+
+import {
+  TASK_STORAGE_KEY,
+} from "@/features/tasks/storage/taskStorage";
+
+import {
+  getDashboardDataAsync,
+} from "@/features/dashboard/services/dashboardService";
 
 const ProjectContext = createContext(null);
+
+const EMPTY_PROJECTS = Object.freeze([]);
 
 const INITIAL_STATE = {
   scopeKey: null,
@@ -31,11 +43,18 @@ const INITIAL_STATE = {
   error: "",
 };
 
+// ==========================================
+// PROJECT PROVIDER
+// ==========================================
+
 export function ProjectProvider({
   workspaceId,
   children,
 }) {
-  const { user, isInitializing } = useAuth();
+  const {
+    user,
+    isInitializing,
+  } = useAuth();
 
   const {
     getWorkspaceById,
@@ -65,18 +84,23 @@ export function ProjectProvider({
 
   const currentScopeRef = useRef(null);
 
-  // Track the current workspace access scope.
+  // ==========================================
+  // SCOPE LIFECYCLE
+  // ==========================================
 
   useLayoutEffect(() => {
     currentScopeRef.current = scopeKey;
 
     return () => {
       currentScopeRef.current = null;
+
       requestRef.current += 1;
     };
   }, [scopeKey]);
 
-  // Retrieve projects asynchronously.
+  // ==========================================
+  // REFRESH PROJECTS
+  // ==========================================
 
   const refreshProjects = useCallback(
     async () => {
@@ -144,10 +168,12 @@ export function ProjectProvider({
     [user, workspaceId, scopeKey]
   );
 
-  // Load projects when workspace access changes.
+  // ==========================================
+  // INITIAL PROJECT LOADING
+  // ==========================================
 
   useEffect(() => {
-    if (!scopeKey) {
+    if (!scopeKey || isInitializing) {
       return;
     }
 
@@ -157,53 +183,32 @@ export function ProjectProvider({
 
     return () => {
       clearTimeout(timeoutId);
+
       requestRef.current += 1;
     };
   }, [
     scopeKey,
+    isInitializing,
     refreshProjects,
   ]);
 
-  // Synchronize projects directly from storage.
+  // ==========================================
+  // PROJECT AND TASK SYNCHRONIZATION
+  // ==========================================
 
   const synchronizeProjects = useCallback(() => {
     if (
-      !user ||
       !scopeKey ||
       currentScopeRef.current !== scopeKey
     ) {
       return;
     }
 
-    requestRef.current += 1;
-
-    try {
-      const dashboard =
-        getDashboardData(
-          { id: workspaceId },
-          user
-        );
-
-      setState({
-        scopeKey,
-        dashboard,
-        status: "success",
-        error: "",
-      });
-    } catch (error) {
-      setState({
-        scopeKey,
-        dashboard: null,
-        status: "error",
-
-        error:
-          error.message ||
-          "Unable to synchronize projects.",
-      });
-    }
-  }, [user, workspaceId, scopeKey]);
-
-  // Synchronize changes across browser tabs.
+    return refreshProjects();
+  }, [
+    scopeKey,
+    refreshProjects,
+  ]);
 
   useEffect(() => {
     function handleStorage(event) {
@@ -211,11 +216,20 @@ export function ProjectProvider({
         event.storageArea === window.localStorage &&
         (
           event.key === PROJECT_STORAGE_KEY ||
+          event.key === TASK_STORAGE_KEY ||
           event.key === "sthapna_workspace_data" ||
           event.key === null
         )
       ) {
-        synchronizeProjects();
+        void synchronizeProjects();
+      }
+    }
+
+    function handleVisibilityChange() {
+      if (
+        document.visibilityState === "visible"
+      ) {
+        void synchronizeProjects();
       }
     }
 
@@ -223,18 +237,48 @@ export function ProjectProvider({
       "storage",
       handleStorage
     );
-    window.addEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, synchronizeProjects);
+
+    window.addEventListener(
+      WORKSPACE_PROJECT_CHANGE_EVENT,
+      synchronizeProjects
+    );
+
+    window.addEventListener(
+      "focus",
+      synchronizeProjects
+    );
+
+    document.addEventListener(
+      "visibilitychange",
+      handleVisibilityChange
+    );
 
     return () => {
       window.removeEventListener(
         "storage",
         handleStorage
       );
-      window.removeEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, synchronizeProjects);
+
+      window.removeEventListener(
+        WORKSPACE_PROJECT_CHANGE_EVENT,
+        synchronizeProjects
+      );
+
+      window.removeEventListener(
+        "focus",
+        synchronizeProjects
+      );
+
+      document.removeEventListener(
+        "visibilitychange",
+        handleVisibilityChange
+      );
     };
   }, [synchronizeProjects]);
 
-  // Verify the current project access scope.
+  // ==========================================
+  // ACCESS VALIDATION
+  // ==========================================
 
   const requireProjectAccess = useCallback(() => {
     if (
@@ -248,7 +292,9 @@ export function ProjectProvider({
     }
   }, [user, scopeKey]);
 
-  // CREATE: Create a new project.
+  // ==========================================
+  // CREATE PROJECT
+  // ==========================================
 
   const createProject = useCallback(
     async (projectData, options = {}) => {
@@ -262,6 +308,8 @@ export function ProjectProvider({
           options
         );
 
+      requireProjectAccess();
+
       return project;
     },
     [
@@ -271,7 +319,9 @@ export function ProjectProvider({
     ]
   );
 
-  // UPDATE: Update an existing project.
+  // ==========================================
+  // UPDATE PROJECT
+  // ==========================================
 
   const updateProject = useCallback(
     async (
@@ -290,6 +340,8 @@ export function ProjectProvider({
           options
         );
 
+      requireProjectAccess();
+
       return project;
     },
     [
@@ -299,7 +351,9 @@ export function ProjectProvider({
     ]
   );
 
-  // DELETE: Delete an existing project.
+  // ==========================================
+  // DELETE PROJECT
+  // ==========================================
 
   const deleteProject = useCallback(
     async (projectId, options = {}) => {
@@ -313,6 +367,8 @@ export function ProjectProvider({
           options
         );
 
+      requireProjectAccess();
+
       return result;
     },
     [
@@ -322,7 +378,9 @@ export function ProjectProvider({
     ]
   );
 
-  // READ: Retrieve project members.
+  // ==========================================
+  // READ PROJECT MEMBERS
+  // ==========================================
 
   const getProjectMembers = useCallback(
     async (projectId, options = {}) => {
@@ -347,7 +405,9 @@ export function ProjectProvider({
     ]
   );
 
-  // READ: Retrieve the latest project members.
+  // ==========================================
+  // PROJECT MEMBER SNAPSHOT
+  // ==========================================
 
   const getProjectMembersSnapshot = useCallback(
     (projectId) => {
@@ -366,7 +426,9 @@ export function ProjectProvider({
     ]
   );
 
-  // CREATE: Assign a member to a project.
+  // ==========================================
+  // ASSIGN PROJECT MEMBER
+  // ==========================================
 
   const assignProjectMember = useCallback(
     async (
@@ -396,7 +458,9 @@ export function ProjectProvider({
     ]
   );
 
-  // DELETE: Remove a member from a project.
+  // ==========================================
+  // REMOVE PROJECT MEMBER
+  // ==========================================
 
   const removeProjectMember = useCallback(
     async (
@@ -426,15 +490,26 @@ export function ProjectProvider({
     ]
   );
 
-  // Only expose projects from the current scope.
+  // ==========================================
+  // CURRENT PROJECT DATA
+  // ==========================================
 
-  const dashboard = scopeKey && state.scopeKey === scopeKey
-    ? state.dashboard
-    : null;
+  const dashboard =
+    scopeKey &&
+    state.scopeKey === scopeKey
+      ? state.dashboard
+      : null;
 
-  const projects = useMemo(() => dashboard?.projects ?? [], [dashboard]);
+  const projects = useMemo(
+    () =>
+      dashboard?.projects ??
+      EMPTY_PROJECTS,
+    [dashboard]
+  );
 
-  // Calculate loading and error states.
+  // ==========================================
+  // LOADING AND ERROR STATES
+  // ==========================================
 
   const isLoading =
     isInitializing ||
@@ -447,21 +522,27 @@ export function ProjectProvider({
     );
 
   const error =
-    scopeKey && state.scopeKey === scopeKey
+    scopeKey &&
+    state.scopeKey === scopeKey
       ? state.error
       : "";
 
-  // Retrieve an individual project.
+  // ==========================================
+  // PROJECT SELECTOR
+  // ==========================================
 
   const getProjectById = useCallback(
     (projectId) =>
       projects.find(
-        (project) => project.id === projectId
+        (project) =>
+          project.id === projectId
       ) ?? null,
     [projects]
   );
 
-  // Expose project state and operations.
+  // ==========================================
+  // CONTEXT VALUE
+  // ==========================================
 
   const value = useMemo(
     () => ({
@@ -487,16 +568,20 @@ export function ProjectProvider({
     }),
     [
       workspaceId,
+
       projects,
       dashboard,
       isLoading,
       error,
+
       refreshProjects,
       synchronizeProjects,
       getProjectById,
+
       createProject,
       updateProject,
       deleteProject,
+
       getProjectMembers,
       getProjectMembersSnapshot,
       assignProjectMember,
@@ -511,7 +596,9 @@ export function ProjectProvider({
   );
 }
 
-// Custom hook for accessing project context.
+// ==========================================
+// CUSTOM PROJECT HOOK
+// ==========================================
 
 export function useProjects() {
   const context = useContext(ProjectContext);

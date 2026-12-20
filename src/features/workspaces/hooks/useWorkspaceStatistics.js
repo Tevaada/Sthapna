@@ -3,7 +3,9 @@
 import {
   useState,
   useEffect,
+  useLayoutEffect,
   useCallback,
+  useRef,
 } from "react";
 
 import {
@@ -15,13 +17,17 @@ import {
 } from "../context/WorkspaceProvider";
 
 import {
-  getWorkspaceStatistics,
+  getWorkspaceStatisticsAsync,
 } from "../services/workspaceStatisticsService";
 
 import {
   PROJECT_STORAGE_KEY,
   WORKSPACE_PROJECT_CHANGE_EVENT,
 } from "@/features/projects/storage/projectStorage";
+
+import {
+  TASK_STORAGE_KEY,
+} from "@/features/tasks/storage/taskStorage";
 
 const WORKSPACE_STORAGE_KEY =
   "sthapna_workspace_data";
@@ -65,50 +71,108 @@ export default function useWorkspaceStatistics(
   const [state, setState] =
     useState(INITIAL_STATE);
 
-  // Retrieve the latest statistics.
+  const requestRef = useRef(0);
 
-  const refreshStatistics = useCallback(() => {
-    if (
-      isInitializing ||
-      !user ||
-      !scopeKey
-    ) {
-      return;
-    }
+  const currentScopeRef = useRef(null);
 
-    try {
-      const statistics =
-        getWorkspaceStatistics(
-          user,
-          workspaceId
-        );
+  // ==========================================
+  // SCOPE LIFECYCLE
+  // ==========================================
 
-      setState({
-        scopeKey,
-        statistics,
-        status: "success",
-        error: "",
-      });
-    } catch (error) {
-      setState({
-        scopeKey,
-        statistics: null,
-        status: "error",
+  useLayoutEffect(() => {
+    currentScopeRef.current =
+      scopeKey && !isInitializing
+        ? { key: scopeKey }
+        : null;
 
-        error:
-          error.message ||
-          "Unable to load workspace statistics.",
-      });
-    }
+    return () => {
+      currentScopeRef.current = null;
+
+      requestRef.current += 1;
+    };
   }, [
-    user,
-    workspaceId,
     scopeKey,
     isInitializing,
   ]);
 
-  // Load statistics when the card mounts
-  // or workspace information changes.
+  // ==========================================
+  // REFRESH STATISTICS
+  // ==========================================
+
+  const refreshStatistics = useCallback(
+    async () => {
+      const scope = currentScopeRef.current;
+
+      if (
+        isInitializing ||
+        !user ||
+        !scopeKey ||
+        scope?.key !== scopeKey
+      ) {
+        return;
+      }
+
+      const requestId = ++requestRef.current;
+
+      setState({
+        scopeKey,
+        statistics: null,
+        status: "loading",
+        error: "",
+      });
+
+      try {
+        const statistics =
+          await getWorkspaceStatisticsAsync(
+            user,
+            workspaceId
+          );
+
+        // Ignore outdated requests.
+
+        if (
+          requestId !== requestRef.current ||
+          currentScopeRef.current !== scope
+        ) {
+          return;
+        }
+
+        setState({
+          scopeKey,
+          statistics,
+          status: "success",
+          error: "",
+        });
+      } catch (error) {
+        if (
+          requestId !== requestRef.current ||
+          currentScopeRef.current !== scope
+        ) {
+          return;
+        }
+
+        setState({
+          scopeKey,
+          statistics: null,
+          status: "error",
+
+          error:
+            error.message ||
+            "Unable to load workspace statistics.",
+        });
+      }
+    },
+    [
+      user,
+      workspaceId,
+      scopeKey,
+      isInitializing,
+    ]
+  );
+
+  // ==========================================
+  // INITIAL STATISTICS LOADING
+  // ==========================================
 
   useEffect(() => {
     if (!scopeKey || isInitializing) {
@@ -116,11 +180,13 @@ export default function useWorkspaceStatistics(
     }
 
     const timeoutId = setTimeout(() => {
-      refreshStatistics();
+      void refreshStatistics();
     }, 0);
 
     return () => {
       clearTimeout(timeoutId);
+
+      requestRef.current += 1;
     };
   }, [
     scopeKey,
@@ -128,8 +194,9 @@ export default function useWorkspaceStatistics(
     refreshStatistics,
   ]);
 
-  // Synchronize project and workspace changes
-  // across browser tabs.
+  // ==========================================
+  // AUTOMATIC SYNCHRONIZATION
+  // ==========================================
 
   useEffect(() => {
     if (!scopeKey || isInitializing) {
@@ -145,20 +212,19 @@ export default function useWorkspaceStatistics(
 
       if (
         event.key === PROJECT_STORAGE_KEY ||
+        event.key === TASK_STORAGE_KEY ||
         event.key === WORKSPACE_STORAGE_KEY ||
         event.key === null
       ) {
-        refreshStatistics();
+        void refreshStatistics();
       }
     }
-
-    // Refresh when returning to the browser tab.
 
     function handleVisibilityChange() {
       if (
         document.visibilityState === "visible"
       ) {
-        refreshStatistics();
+        void refreshStatistics();
       }
     }
 
@@ -167,7 +233,10 @@ export default function useWorkspaceStatistics(
       handleStorageChange
     );
 
-    window.addEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, refreshStatistics);
+    window.addEventListener(
+      WORKSPACE_PROJECT_CHANGE_EVENT,
+      refreshStatistics
+    );
 
     window.addEventListener(
       "focus",
@@ -185,7 +254,10 @@ export default function useWorkspaceStatistics(
         handleStorageChange
       );
 
-      window.removeEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, refreshStatistics);
+      window.removeEventListener(
+        WORKSPACE_PROJECT_CHANGE_EVENT,
+        refreshStatistics
+      );
 
       window.removeEventListener(
         "focus",
@@ -203,16 +275,18 @@ export default function useWorkspaceStatistics(
     refreshStatistics,
   ]);
 
-  // Prevent previous account statistics
-  // from being displayed.
+  // ==========================================
+  // CURRENT SCOPE VALIDATION
+  // ==========================================
 
   const isCurrentScope =
     Boolean(scopeKey) &&
     state.scopeKey === scopeKey;
 
-  const statistics = isCurrentScope
-    ? state.statistics
-    : null;
+  const statistics =
+    isCurrentScope && !isInitializing
+      ? state.statistics
+      : null;
 
   const isLoading =
     isInitializing ||
@@ -224,9 +298,10 @@ export default function useWorkspaceStatistics(
       )
     );
 
-  const error = isCurrentScope
-    ? state.error
-    : "";
+  const error =
+    isCurrentScope && !isInitializing
+      ? state.error
+      : "";
 
   return {
     statistics,

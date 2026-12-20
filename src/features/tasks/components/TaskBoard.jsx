@@ -1,6 +1,4 @@
-import {
-  TASK_STATUS_OPTIONS,
-} from "../constants/taskConstants";
+import { TASK_STATUS_OPTIONS } from "../constants/taskConstants";
 
 import TaskColumn from "./TaskColumn";
 
@@ -25,6 +23,9 @@ export default function TaskBoard({
   tasks = [],
   isManager = false,
   actionsDisabled = false,
+  statusDisabled = false,
+  processingTaskId = null,
+  onStatusChange,
   onOpenTask,
   onEditTask,
   onManageAssignees,
@@ -45,6 +46,9 @@ export default function TaskBoard({
           tasks={groupedTasks[option.value]}
           isManager={isManager}
           actionsDisabled={actionsDisabled}
+          statusDisabled={statusDisabled}
+          processingTaskId={processingTaskId}
+          onStatusChange={onStatusChange}
           onOpenTask={onOpenTask}
           onEditTask={onEditTask}
           onManageAssignees={onManageAssignees}

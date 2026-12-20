@@ -21,11 +21,10 @@ import {
   TASK_PRIORITY_CONFIG,
 } from "../constants/taskConstants";
 
-import {
-  formatTaskDate,
-} from "../utils/taskFormatting";
+import { formatTaskDate } from "../utils/taskFormatting";
 
 import TaskAssignees from "./TaskAssignees";
+import TaskStatusSelect from "./TaskStatusSelect";
 
 // ==========================================
 // DATE INFORMATION
@@ -63,6 +62,9 @@ export default function TaskDetailsModal({
   canEdit = false,
   canDelete = false,
   canManageAssignees = false,
+  statusDisabled = false,
+  processingTaskId = null,
+  onStatusChange,
   onManageAssignees,
   onEdit,
   onDelete,
@@ -83,6 +85,7 @@ export default function TaskDetailsModal({
       title="Task Details"
       description="View task information and assigned members."
       size="lg"
+      dismissalLocked={processingTaskId !== null}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
 
@@ -104,6 +107,7 @@ export default function TaskDetailsModal({
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
             <Button
               variant="outline"
+              disabled={processingTaskId !== null}
               onClick={onClose}
             >
               Close
@@ -123,7 +127,6 @@ export default function TaskDetailsModal({
       }
     >
       {isLoading ? (
-
         <div
           role="status"
           className="flex flex-col items-center gap-3 py-10"
@@ -138,9 +141,7 @@ export default function TaskDetailsModal({
             Loading task details...
           </p>
         </div>
-
       ) : error || !task ? (
-
         <div
           role="alert"
           className="flex flex-col items-center gap-3 py-10 text-center"
@@ -160,9 +161,7 @@ export default function TaskDetailsModal({
             is no longer accessible.
           </p>
         </div>
-
       ) : (
-
         <div className="min-w-0 space-y-6">
 
           {/* Project and task information */}
@@ -185,21 +184,31 @@ export default function TaskDetailsModal({
             </h3>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant={
-                  TASK_STATUS_CONFIG[
-                    task.status
-                  ]?.variant ?? "default"
-                }
-              >
-                {task.status}
-              </Badge>
+              {typeof onStatusChange === "function" ? (
+                <TaskStatusSelect
+                  status={task.status}
+                  label={`Status for ${task.title}`}
+                  disabled={statusDisabled}
+                  isProcessing={processingTaskId === task.id}
+                  onChange={(status) =>
+                    onStatusChange(task.id, status)
+                  }
+                />
+              ) : (
+                <Badge
+                  variant={
+                    TASK_STATUS_CONFIG[task.status]?.variant ??
+                    "default"
+                  }
+                >
+                  {task.status}
+                </Badge>
+              )}
 
               <Badge
                 variant={
-                  TASK_PRIORITY_CONFIG[
-                    task.priority
-                  ]?.variant ?? "default"
+                  TASK_PRIORITY_CONFIG[task.priority]?.variant ??
+                  "default"
                 }
               >
                 {task.priority} Priority
@@ -265,7 +274,6 @@ export default function TaskDetailsModal({
             </div>
 
             {assignees.length === 0 ? (
-
               <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border p-6 text-center">
                 <Users
                   size={24}
@@ -277,9 +285,7 @@ export default function TaskDetailsModal({
                   No members assigned to this task.
                 </p>
               </div>
-
             ) : (
-
               <ul className="divide-y divide-border rounded-lg border border-border">
                 {assignees.map((member) => (
                   <li

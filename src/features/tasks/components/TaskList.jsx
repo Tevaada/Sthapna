@@ -12,11 +12,10 @@ import {
   TASK_PRIORITY_CONFIG,
 } from "../constants/taskConstants";
 
-import {
-  formatTaskDate,
-} from "../utils/taskFormatting";
+import { formatTaskDate } from "../utils/taskFormatting";
 
 import TaskAssignees from "./TaskAssignees";
+import TaskStatusSelect from "./TaskStatusSelect";
 import TaskActions from "./TaskActions";
 
 const columns = [
@@ -47,7 +46,15 @@ function TaskName({ task, onOpenTask }) {
         onClick={(event) =>
           onOpenTask(task.id, event.currentTarget)
         }
-        className="max-w-full cursor-pointer rounded-sm text-left wrap-break-word text-sm font-semibold text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="
+          max-w-full cursor-pointer rounded-sm
+          text-left wrap-break-word text-sm
+          font-semibold text-foreground
+          transition-colors hover:text-primary
+          focus-visible:outline-2
+          focus-visible:outline-offset-2
+          focus-visible:outline-primary
+        "
       >
         {task.title}
       </button>
@@ -75,9 +82,8 @@ function TaskPriority({ task }) {
   return (
     <Badge
       variant={
-        TASK_PRIORITY_CONFIG[
-          task.priority
-        ]?.variant ?? "default"
+        TASK_PRIORITY_CONFIG[task.priority]?.variant ??
+        "default"
       }
     >
       {task.priority}
@@ -89,13 +95,31 @@ function TaskPriority({ task }) {
 // TASK STATUS
 // ==========================================
 
-function TaskStatus({ task }) {
+function TaskStatus({
+  task,
+  statusDisabled,
+  processingTaskId,
+  onStatusChange,
+}) {
+  if (typeof onStatusChange === "function") {
+    return (
+      <TaskStatusSelect
+        status={task.status}
+        label={`Status for ${task.title}`}
+        disabled={statusDisabled}
+        isProcessing={processingTaskId === task.id}
+        onChange={(status) =>
+          onStatusChange(task.id, status)
+        }
+      />
+    );
+  }
+
   return (
     <Badge
       variant={
-        TASK_STATUS_CONFIG[
-          task.status
-        ]?.variant ?? "default"
+        TASK_STATUS_CONFIG[task.status]?.variant ??
+        "default"
       }
     >
       {task.status}
@@ -131,6 +155,9 @@ function TaskTableRow({
   task,
   isManager,
   actionsDisabled,
+  statusDisabled,
+  processingTaskId,
+  onStatusChange,
   onOpenTask,
   onEditTask,
   onManageAssignees,
@@ -151,7 +178,12 @@ function TaskTableRow({
       </td>
 
       <td className={cellClassName}>
-        <TaskStatus task={task} />
+        <TaskStatus
+          task={task}
+          statusDisabled={statusDisabled}
+          processingTaskId={processingTaskId}
+          onStatusChange={onStatusChange}
+        />
       </td>
 
       <td className={cellClassName}>
@@ -189,6 +221,9 @@ function MobileTaskRow({
   task,
   isManager,
   actionsDisabled,
+  statusDisabled,
+  processingTaskId,
+  onStatusChange,
   onOpenTask,
   onEditTask,
   onManageAssignees,
@@ -218,7 +253,13 @@ function MobileTaskRow({
 
       <div className="flex flex-wrap items-center gap-2">
         <TaskPriority task={task} />
-        <TaskStatus task={task} />
+
+        <TaskStatus
+          task={task}
+          statusDisabled={statusDisabled}
+          processingTaskId={processingTaskId}
+          onStatusChange={onStatusChange}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -240,6 +281,9 @@ export default function TaskList({
   tasks = [],
   isManager = false,
   actionsDisabled = false,
+  statusDisabled = false,
+  processingTaskId = null,
+  onStatusChange,
   onOpenTask,
   onEditTask,
   onManageAssignees,
@@ -252,6 +296,9 @@ export default function TaskList({
   const rowProps = {
     isManager,
     actionsDisabled,
+    statusDisabled,
+    processingTaskId,
+    onStatusChange,
     onOpenTask,
     onEditTask,
     onManageAssignees,
@@ -307,14 +354,14 @@ export default function TaskList({
                 <col
                   style={{
                     width: isManager
-                      ? "30%"
-                      : "36%",
+                      ? "26%"
+                      : "32%",
                   }}
                 />
 
-                <col style={{ width: "13%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "23%" }} />
                 <col style={{ width: "17%" }} />
-                <col style={{ width: "18%" }} />
                 <col style={{ width: "16%" }} />
 
                 {isManager && (

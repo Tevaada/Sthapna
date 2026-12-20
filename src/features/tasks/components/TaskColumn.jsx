@@ -2,9 +2,7 @@ import { ListTodo } from "lucide-react";
 
 import TaskCard from "./TaskCard";
 
-import {
-  TASK_STATUS,
-} from "../constants/taskConstants";
+import { TASK_STATUS } from "../constants/taskConstants";
 
 const columnColors = {
   [TASK_STATUS.PENDING]: "bg-muted",
@@ -18,6 +16,9 @@ export default function TaskColumn({
   tasks = [],
   isManager = false,
   actionsDisabled = false,
+  statusDisabled = false,
+  processingTaskId = null,
+  onStatusChange,
   onOpenTask,
   onEditTask,
   onManageAssignees,
@@ -78,6 +79,9 @@ export default function TaskColumn({
               task={task}
               isManager={isManager}
               actionsDisabled={actionsDisabled}
+              statusDisabled={statusDisabled}
+              processingTaskId={processingTaskId}
+              onStatusChange={onStatusChange}
               onOpenTask={onOpenTask}
               onEditTask={onEditTask}
               onManageAssignees={onManageAssignees}

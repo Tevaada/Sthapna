@@ -1,7 +1,11 @@
-
 "use client";
 
-import { useState, useRef, useEffect, useLayoutEffect } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+} from "react";
 
 import {
   Plus,
@@ -29,7 +33,11 @@ import {
 } from "@/features/projects/context/ProjectProvider";
 
 import { useTasks } from "../context/TaskProvider";
-import { taskMutationError } from "../utils/taskMutationError";
+
+import {
+  getTaskEditVersion,
+  taskMutationError,
+} from "../utils/taskMutationError";
 
 import TaskStatistics from "./TaskStatistics";
 import TaskToolbar from "./TaskToolbar";
@@ -39,29 +47,69 @@ import TaskDetailsModal from "./TaskDetailsModal";
 import TaskForm from "./TaskForm";
 import TaskMembersModal from "./TaskMembersModal";
 
-function TaskDataNotice({ error, onRetry, onClose, isProcessing }) {
+// ==========================================
+// TASK DATA NOTICE
+// ==========================================
+
+function TaskDataNotice({
+  error,
+  onRetry,
+  onClose,
+  isProcessing,
+}) {
   return (
-    <div className="space-y-3 py-6 text-center" role={error ? "alert" : "status"}>
+    <div
+      className="space-y-3 py-6 text-center"
+      role={error ? "alert" : "status"}
+    >
       <p className="text-sm text-muted">
-        {error ? "Unable to load current task information. Your draft is preserved." : "Loading task information..."}
+        {error
+          ? "Unable to load current task information. Your draft is preserved."
+          : "Loading task information..."}
       </p>
+
       {!isProcessing && (
         <div className="flex justify-center gap-3">
-          {error && <Button variant="outline" onClick={onRetry}>Try Again</Button>}
-          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          {error && (
+            <Button
+              variant="outline"
+              onClick={onRetry}
+            >
+              Try Again
+            </Button>
+          )}
+
+          <Button
+            variant="outline"
+            onClick={onClose}
+          >
+            Cancel
+          </Button>
         </div>
       )}
     </div>
   );
 }
 
-export default function TaskManager() {
-  const { scopeKey, isManager } = useTasks();
+// ==========================================
+// SCOPED TASK MANAGER
+// ==========================================
 
-  return <ScopedTaskManager key={JSON.stringify([scopeKey, isManager])} />;
+export default function TaskManager() {
+  const {
+    scopeKey,
+    isManager,
+  } = useTasks();
+
+  return (
+    <ScopedTaskManager
+      key={JSON.stringify([scopeKey, isManager])}
+    />
+  );
 }
 
 function ScopedTaskManager() {
+
   // ==========================================
   // PROVIDERS
   // ==========================================
@@ -74,6 +122,7 @@ function ScopedTaskManager() {
     refreshTasks,
     createTask,
     updateTask,
+    updateTaskStatus,
     deleteTask,
   } = useTasks();
 
@@ -84,7 +133,10 @@ function ScopedTaskManager() {
     refreshProjects,
   } = useProjects();
 
-  const { showToast, dismissToast } = useToast();
+  const {
+    showToast,
+    dismissToast,
+  } = useToast();
 
   // ==========================================
   // SEARCH, FILTER AND VIEW STATE
@@ -112,6 +164,9 @@ function ScopedTaskManager() {
   const [isProcessing, setIsProcessing] =
     useState(false);
 
+  const [processingTaskId, setProcessingTaskId] =
+    useState(null);
+
   const processingRef = useRef(false);
   const lifetimeRef = useRef(null);
   const toastIdsRef = useRef([]);
@@ -120,12 +175,19 @@ function ScopedTaskManager() {
 
   useLayoutEffect(() => {
     lifetimeRef.current = {};
+
     return () => {
       lifetimeRef.current = null;
+
       toastIdsRef.current.forEach(dismissToast);
+
       toastIdsRef.current = [];
     };
   }, [dismissToast]);
+
+  // ==========================================
+  // CURRENT TASK AND PROJECTS
+  // ==========================================
 
   const selectedTask =
     !isLoading && !error
@@ -140,6 +202,10 @@ function ScopedTaskManager() {
     !projectsError
       ? projects
       : [];
+
+  // ==========================================
+  // PERMISSIONS
+  // ==========================================
 
   const canManage =
     isManager &&
@@ -162,36 +228,90 @@ function ScopedTaskManager() {
     );
 
   const canDelete = canEdit;
-  const dataPending = isLoading || isProjectsLoading || Boolean(error) || Boolean(projectsError);
-  const editTargetAvailable = Boolean(selectedTask) && availableProjects.some(
-    (project) => project.id === selectedTask?.projectId
-  );
 
-  // Synchronization may replace the trigger element while a dialog is open.
+  const dataPending =
+    isLoading ||
+    isProjectsLoading ||
+    Boolean(error) ||
+    Boolean(projectsError);
+
+  // Status changes are available to authorized
+  // visible tasks, not only workspace managers.
+
+  const canChangeStatus =
+    !isLoading &&
+    !error &&
+    !isProcessing &&
+    (dialog === null || dialog === "details");
+
+  const editTargetAvailable =
+    Boolean(selectedTask) &&
+    availableProjects.some(
+      (project) =>
+        project.id === selectedTask?.projectId
+    );
+
+  // ==========================================
+  // FOCUS RESTORATION
+  // ==========================================
+
   useEffect(() => {
-    if (dialog || dataPending || isProcessing || !returnFocusRef.current) return;
+    if (
+      dialog ||
+      dataPending ||
+      isProcessing ||
+      !returnFocusRef.current
+    ) {
+      return;
+    }
+
     const pending = returnFocusRef.current;
 
-    // Let the native dialog finish its own focus restoration before recovering it.
     const frame = requestAnimationFrame(() => {
-      if (returnFocusRef.current !== pending) return;
+      if (returnFocusRef.current !== pending) {
+        return;
+      }
+
       const { element, key } = pending;
+
       const active = document.activeElement;
-      if (document.querySelector("dialog[open]") ||
-          (active !== document.body && active !== element &&
-            active?.getClientRects().length && !active.closest("dialog:not([open])"))) {
+
+      if (
+        document.querySelector("dialog[open]") ||
+        (
+          active !== document.body &&
+          active !== element &&
+          active?.getClientRects().length &&
+          !active.closest("dialog:not([open])")
+        )
+      ) {
         returnFocusRef.current = null;
         return;
       }
 
-      const triggers = managerRef.current?.querySelectorAll("button[data-task-focus]") ?? [];
-      const target = Array.from(triggers).find((button) =>
-        button.dataset.taskFocus === key && !button.disabled && button.getClientRects().length > 0
+      const triggers =
+        managerRef.current?.querySelectorAll(
+          "button[data-task-focus]"
+        ) ?? [];
+
+      const target = Array.from(triggers).find(
+        (button) =>
+          button.dataset.taskFocus === key &&
+          !button.disabled &&
+          button.getClientRects().length > 0
       );
+
       if (target) {
-        // Closing a native dialog can itself trigger another focus synchronization.
-        returnFocusRef.current = { element: target, key };
-        if (active !== target) target.focus({ preventScroll: true });
+        returnFocusRef.current = {
+          element: target,
+          key,
+        };
+
+        if (active !== target) {
+          target.focus({
+            preventScroll: true,
+          });
+        }
       } else {
         returnFocusRef.current = null;
       }
@@ -202,13 +322,35 @@ function ScopedTaskManager() {
 
   useEffect(() => {
     if (dialog) return;
-    // Stop restoring once the user deliberately moves on to another control.
-    const releaseFocus = () => { returnFocusRef.current = null; };
-    document.addEventListener("pointerdown", releaseFocus, true);
-    document.addEventListener("keydown", releaseFocus, true);
+
+    const releaseFocus = () => {
+      returnFocusRef.current = null;
+    };
+
+    document.addEventListener(
+      "pointerdown",
+      releaseFocus,
+      true
+    );
+
+    document.addEventListener(
+      "keydown",
+      releaseFocus,
+      true
+    );
+
     return () => {
-      document.removeEventListener("pointerdown", releaseFocus, true);
-      document.removeEventListener("keydown", releaseFocus, true);
+      document.removeEventListener(
+        "pointerdown",
+        releaseFocus,
+        true
+      );
+
+      document.removeEventListener(
+        "keydown",
+        releaseFocus,
+        true
+      );
     };
   }, [dialog]);
 
@@ -231,7 +373,10 @@ function ScopedTaskManager() {
 
   function rememberTrigger(element) {
     if (element?.dataset.taskFocus) {
-      returnFocusRef.current = { element, key: element.dataset.taskFocus };
+      returnFocusRef.current = {
+        element,
+        key: element.dataset.taskFocus,
+      };
     }
   }
 
@@ -250,23 +395,31 @@ function ScopedTaskManager() {
 
     if (taskExists) {
       rememberTrigger(trigger);
+
       setSelectedTaskId(taskId);
       setDialog("details");
     }
   }
 
   function openCreateDialog(event) {
-    if (!canCreate || processingRef.current) {
+    if (
+      !canCreate ||
+      processingRef.current
+    ) {
       return;
     }
 
     rememberTrigger(event.currentTarget);
+
     setSelectedTaskId(null);
     setDialog("create");
   }
 
   function openEditDialog(taskId, trigger) {
-    if (!canManage || processingRef.current) {
+    if (
+      !canManage ||
+      processingRef.current
+    ) {
       return;
     }
 
@@ -289,12 +442,16 @@ function ScopedTaskManager() {
     }
 
     rememberTrigger(trigger);
+
     setSelectedTaskId(taskId);
     setDialog("edit");
   }
 
   function openDeleteDialog(taskId, trigger) {
-    if (!canManage || processingRef.current) {
+    if (
+      !canManage ||
+      processingRef.current
+    ) {
       return;
     }
 
@@ -317,69 +474,138 @@ function ScopedTaskManager() {
     }
 
     rememberTrigger(trigger);
+
     setSelectedTaskId(taskId);
     setDialog("delete");
   }
 
   function openMembersDialog(taskId, trigger) {
-    if (!canManage || processingRef.current) return;
-    const task = tasks.find((item) => item.id === taskId);
-    if (!task || !availableProjects.some((project) => project.id === task.projectId)) return;
+    if (
+      !canManage ||
+      processingRef.current
+    ) {
+      return;
+    }
+
+    const task = tasks.find(
+      (item) => item.id === taskId
+    );
+
+    if (
+      !task ||
+      !availableProjects.some(
+        (project) =>
+          project.id === task.projectId
+      )
+    ) {
+      return;
+    }
 
     rememberTrigger(trigger);
+
     setSelectedTaskId(taskId);
     setDialog("members");
   }
 
-  function handleMemberProcessingChange(processing) {
+  // ==========================================
+  // MEMBER MANAGEMENT
+  // ==========================================
+
+  function handleMemberProcessingChange(
+    processing
+  ) {
     processingRef.current = processing;
+
     setIsProcessing(processing);
   }
 
   function notifyMemberChange(options) {
     if (!lifetimeRef.current) return;
-    toastIdsRef.current = [...toastIdsRef.current.slice(-2), showToast(options)];
+
+    toastIdsRef.current = [
+      ...toastIdsRef.current.slice(-2),
+      showToast(options),
+    ];
   }
 
   // ==========================================
-  // TASK MUTATIONS
+  // SHARED TASK MUTATION
   // ==========================================
 
-  async function runTaskMutation(operation, successTitle) {
+  async function runTaskMutation(
+    operation,
+    successTitle
+  ) {
     if (processingRef.current) {
-      throw taskMutationError("rejected", "A task operation is already in progress.");
+      throw taskMutationError(
+        "rejected",
+        "A task operation is already in progress."
+      );
     }
 
     const lifetime = lifetimeRef.current;
-    const isActive = () => lifetime !== null && lifetimeRef.current === lifetime;
+
+    const isActive = () =>
+      lifetime !== null &&
+      lifetimeRef.current === lifetime;
+
     const assertActive = () => {
-      if (!isActive()) throw taskMutationError("scope", "Task access is unavailable.");
+      if (!isActive()) {
+        throw taskMutationError(
+          "scope",
+          "Task access is unavailable."
+        );
+      }
     };
 
     assertActive();
+
     processingRef.current = true;
+
     setIsProcessing(true);
 
     function notify(options) {
       if (!isActive()) return;
-      toastIdsRef.current = [...toastIdsRef.current.slice(-2), showToast(options)];
+
+      toastIdsRef.current = [
+        ...toastIdsRef.current.slice(-2),
+        showToast(options),
+      ];
     }
 
     try {
       await operation(assertActive);
-      if (!isActive()) return;
-      resetDialog();
-      notify({ type: "success", title: successTitle });
-    } catch (mutationError) {
-      if (!isActive() || mutationError?.code === "scope") return;
 
-      if (mutationError?.code === "validation" || mutationError?.fieldErrors) {
+      if (!isActive()) return;
+
+      resetDialog();
+
+      notify({
+        type: "success",
+        title: successTitle,
+      });
+    } catch (mutationError) {
+      if (
+        !isActive() ||
+        mutationError?.code === "scope"
+      ) {
+        return;
+      }
+
+      if (
+        mutationError?.code === "validation" ||
+        mutationError?.fieldErrors
+      ) {
         throw mutationError;
       }
 
       if (mutationError?.code === "conflict") {
         await refreshTasks();
-        if (isActive()) throw mutationError;
+
+        if (isActive()) {
+          throw mutationError;
+        }
+
         return;
       }
 
@@ -389,73 +615,315 @@ function ScopedTaskManager() {
 
       resetDialog();
 
-      if (mutationError?.code === "permission" || mutationError?.code === "missing") {
+      if (
+        mutationError?.code === "permission" ||
+        mutationError?.code === "missing"
+      ) {
         notify({
           type: "error",
           title: "Task unavailable",
-          description: "The task or project is no longer accessible.",
+          description:
+            "The task or project is no longer accessible.",
         });
-      } else if (mutationError?.code === "committed") {
+      } else if (
+        mutationError?.code === "committed"
+      ) {
         notify({
           type: "error",
           title: "Task change committed",
-          description: "The current task information could not be loaded. Refresh and check your tasks.",
+          description:
+            "The current task information could not be loaded. Refresh and check your tasks.",
         });
       } else {
         notify({
           type: "error",
           title: "Unable to confirm task change",
-          description: "Refresh and check your tasks before trying again.",
+          description:
+            "Refresh and check your tasks before trying again.",
         });
       }
 
       await refreshTasks();
     } finally {
       processingRef.current = false;
-      if (isActive()) setIsProcessing(false);
+
+      if (isActive()) {
+        setIsProcessing(false);
+      }
     }
   }
 
-  async function handleCreateTask(values) {
-    if (!canCreate || processingRef.current) {
-      throw taskMutationError("rejected", "Task creation is currently unavailable.");
+  // ==========================================
+  // UPDATE TASK STATUS
+  // ==========================================
+
+  async function handleStatusChange(
+    taskId,
+    status
+  ) {
+    if (
+      !canChangeStatus ||
+      processingRef.current
+    ) {
+      return;
     }
-    if (!availableProjects.some((project) => project.id === values.projectId)) {
-      throw taskMutationError("missing", "The selected project is no longer available.");
+
+    if (
+      dialog === "details" &&
+      taskId !== selectedTaskId
+    ) {
+      return;
+    }
+
+    const task = tasks.find(
+      (item) => item.id === taskId
+    );
+
+    if (!task || task.status === status) {
+      return;
+    }
+
+    const lifetime = lifetimeRef.current;
+
+    const isActive = () =>
+      lifetime !== null &&
+      lifetimeRef.current === lifetime;
+
+    const assertActive = () => {
+      if (!isActive()) {
+        throw taskMutationError(
+          "scope",
+          "Task access is unavailable."
+        );
+      }
+    };
+
+    if (!isActive()) {
+      return;
+    }
+
+    processingRef.current = true;
+
+    setIsProcessing(true);
+    setProcessingTaskId(taskId);
+
+    function notify(options) {
+      if (!isActive()) return;
+
+      toastIdsRef.current = [
+        ...toastIdsRef.current.slice(-2),
+        showToast(options),
+      ];
+    }
+
+    try {
+      // The provider and service validate access,
+      // assignment, status and expected version.
+
+      await updateTaskStatus(
+        taskId,
+        status,
+        {
+          expectedVersion: getTaskEditVersion(task),
+          assertActive,
+        }
+      );
+
+      // Preserve the Task Details modal.
+
+      notify({
+        type: "success",
+        title: "Task status updated",
+      });
+    } catch (mutationError) {
+      if (
+        !isActive() ||
+        mutationError?.code === "scope"
+      ) {
+        return;
+      }
+
+      const code = mutationError?.code;
+
+      if (code === "conflict") {
+        notify({
+          type: "error",
+          title: "Task has changed",
+          description:
+            "The latest task information will be loaded. Review it before trying again.",
+        });
+      } else if (
+        code === "permission" ||
+        code === "missing"
+      ) {
+        notify({
+          type: "error",
+          title: "Task unavailable",
+          description:
+            "The task or project is no longer accessible.",
+        });
+      } else if (code === "committed") {
+        notify({
+          type: "error",
+          title: "Status change committed",
+          description:
+            "The updated task could not be loaded. Refresh and check its status.",
+        });
+      } else if (
+        code === "rejected" ||
+        code === "validation" ||
+        mutationError?.fieldErrors
+      ) {
+        notify({
+          type: "error",
+          title: "Unable to update task status",
+          description:
+            mutationError.message ||
+            "Check the task and try again.",
+        });
+      } else {
+        notify({
+          type: "error",
+          title: "Unable to confirm status change",
+          description:
+            "Refresh and check your task before trying again.",
+        });
+      }
+
+      // Refresh current data without
+      // automatically repeating the mutation.
+
+      if (isActive()) {
+        try {
+          await refreshTasks();
+        } catch {
+          // Retrieval errors are handled
+          // by the TaskProvider.
+        }
+      }
+    } finally {
+      processingRef.current = false;
+
+      if (isActive()) {
+        setProcessingTaskId(null);
+        setIsProcessing(false);
+      }
+    }
+  }
+
+  // ==========================================
+  // CREATE TASK
+  // ==========================================
+
+  async function handleCreateTask(values) {
+    if (
+      !canCreate ||
+      processingRef.current
+    ) {
+      throw taskMutationError(
+        "rejected",
+        "Task creation is currently unavailable."
+      );
+    }
+
+    if (
+      !availableProjects.some(
+        (project) =>
+          project.id === values.projectId
+      )
+    ) {
+      throw taskMutationError(
+        "missing",
+        "The selected project is no longer available."
+      );
     }
 
     await runTaskMutation(
-      (assertActive) => createTask(values, { assertActive }),
+      (assertActive) =>
+        createTask(values, { assertActive }),
       "Task created"
     );
   }
 
-  async function handleUpdateTask(values, expectedVersion) {
-    if (!canEdit || !selectedTask || processingRef.current) {
-      throw taskMutationError("rejected", "Task editing is currently unavailable.");
+  // ==========================================
+  // UPDATE TASK
+  // ==========================================
+
+  async function handleUpdateTask(
+    values,
+    expectedVersion
+  ) {
+    if (
+      !canEdit ||
+      !selectedTask ||
+      processingRef.current
+    ) {
+      throw taskMutationError(
+        "rejected",
+        "Task editing is currently unavailable."
+      );
     }
-    if (values.projectId !== selectedTask.projectId) {
-      throw taskMutationError("rejected", "The task project cannot be changed.");
+
+    if (
+      values.projectId !== selectedTask.projectId
+    ) {
+      throw taskMutationError(
+        "rejected",
+        "The task project cannot be changed."
+      );
     }
 
     await runTaskMutation(
-      (assertActive) => updateTask(selectedTask.id, values, { expectedVersion, assertActive }),
+      (assertActive) =>
+        updateTask(
+          selectedTask.id,
+          values,
+          {
+            expectedVersion,
+            assertActive,
+          }
+        ),
       "Task updated"
     );
   }
 
+  // ==========================================
+  // DELETE TASK
+  // ==========================================
+
   async function handleDeleteTask() {
-    if (!canDelete || !selectedTask || processingRef.current) {
-      throw taskMutationError("rejected", "This task is no longer available for deletion.");
+    if (
+      !canDelete ||
+      !selectedTask ||
+      processingRef.current
+    ) {
+      throw taskMutationError(
+        "rejected",
+        "This task is no longer available for deletion."
+      );
     }
+
     const taskId = selectedTask.id;
 
-    await runTaskMutation(async (assertActive) => {
-      const result = await deleteTask(taskId, { assertActive });
-      if (!result?.success || result.taskId !== taskId) {
-        throw taskMutationError("uncertain", "Task deletion could not be confirmed.");
-      }
-    }, "Task deleted");
+    await runTaskMutation(
+      async (assertActive) => {
+        const result = await deleteTask(
+          taskId,
+          { assertActive }
+        );
+
+        if (
+          !result?.success ||
+          result.taskId !== taskId
+        ) {
+          throw taskMutationError(
+            "uncertain",
+            "Task deletion could not be confirmed."
+          );
+        }
+      },
+      "Task deleted"
+    );
   }
 
   // ==========================================
@@ -538,7 +1006,10 @@ function ScopedTaskManager() {
   // ==========================================
 
   return (
-    <div ref={managerRef} className="min-w-0 space-y-6">
+    <div
+      ref={managerRef}
+      className="min-w-0 space-y-6"
+    >
 
       {/* Management toolbar */}
 
@@ -626,11 +1097,7 @@ function ScopedTaskManager() {
             </p>
           </div>
         </Card>
-
       ) : error ? (
-
-        /* Error state */
-
         <Card className="p-card">
           <div
             role="alert"
@@ -659,7 +1126,6 @@ function ScopedTaskManager() {
             </Button>
           </div>
         </Card>
-
       ) : (
         <>
           {/* Task statistics */}
@@ -721,7 +1187,6 @@ function ScopedTaskManager() {
                 )}
               </div>
             </Card>
-
           ) : filteredTasks.length === 0 ? (
 
             /* No matching tasks */
@@ -750,34 +1215,38 @@ function ScopedTaskManager() {
                 </Button>
               </div>
             </Card>
-
           ) : view === "board" ? (
 
             /* Kanban Board */
 
             <TaskBoard
-                tasks={filteredTasks}
-                isManager={isManager}
-                actionsDisabled={!canManage}
-                onOpenTask={openTaskDetails}
-                onEditTask={openEditDialog}
-                onManageAssignees={openMembersDialog}
-                onDeleteTask={openDeleteDialog}
+              tasks={filteredTasks}
+              isManager={isManager}
+              actionsDisabled={!canManage}
+              statusDisabled={!canChangeStatus}
+              processingTaskId={processingTaskId}
+              onStatusChange={handleStatusChange}
+              onOpenTask={openTaskDetails}
+              onEditTask={openEditDialog}
+              onManageAssignees={openMembersDialog}
+              onDeleteTask={openDeleteDialog}
             />
-
           ) : (
 
             /* Task List */
 
             <TaskList
-                tasks={filteredTasks}
-                isManager={isManager}
-                actionsDisabled={!canManage}
-                onOpenTask={openTaskDetails}
-                onEditTask={openEditDialog}
-                onManageAssignees={openMembersDialog}
-                onDeleteTask={openDeleteDialog}
-            />  
+              tasks={filteredTasks}
+              isManager={isManager}
+              actionsDisabled={!canManage}
+              statusDisabled={!canChangeStatus}
+              processingTaskId={processingTaskId}
+              onStatusChange={handleStatusChange}
+              onOpenTask={openTaskDetails}
+              onEditTask={openEditDialog}
+              onManageAssignees={openMembersDialog}
+              onDeleteTask={openDeleteDialog}
+            />
           )}
         </>
       )}
@@ -793,11 +1262,16 @@ function ScopedTaskManager() {
         canEdit={canEdit}
         canDelete={canDelete}
         canManageAssignees={canEdit}
+        statusDisabled={!canChangeStatus}
+        processingTaskId={processingTaskId}
+        onStatusChange={handleStatusChange}
         onManageAssignees={openMembersDialog}
         onEdit={openEditDialog}
         onDelete={openDeleteDialog}
         onClose={closeDialog}
       />
+
+      {/* Task Members Modal */}
 
       {isManager && dialog === "members" && (
         <TaskMembersModal
@@ -810,6 +1284,7 @@ function ScopedTaskManager() {
       )}
 
       {/* Create Task Modal */}
+
       {isManager && dialog === "create" && (
         <Modal
           open
@@ -827,6 +1302,7 @@ function ScopedTaskManager() {
               isProcessing={isProcessing}
             />
           )}
+
           <TaskForm
             mode="create"
             projects={availableProjects}
@@ -839,6 +1315,7 @@ function ScopedTaskManager() {
       )}
 
       {/* Edit Task Modal */}
+
       {isManager && dialog === "edit" && (
         <Modal
           open
@@ -856,10 +1333,26 @@ function ScopedTaskManager() {
               isProcessing={isProcessing}
             />
           ) : !editTargetAvailable && (
-            <div role="alert" className="space-y-3 py-6 text-center">
-              <h3 className="font-semibold text-foreground">Task unavailable</h3>
-              <p className="text-sm text-muted">This task has been removed or is no longer accessible.</p>
-              <Button variant="outline" onClick={closeDialog} disabled={isProcessing}>Close</Button>
+            <div
+              role="alert"
+              className="space-y-3 py-6 text-center"
+            >
+              <h3 className="font-semibold text-foreground">
+                Task unavailable
+              </h3>
+
+              <p className="text-sm text-muted">
+                This task has been removed or
+                is no longer accessible.
+              </p>
+
+              <Button
+                variant="outline"
+                onClick={closeDialog}
+                disabled={isProcessing}
+              >
+                Close
+              </Button>
             </div>
           )}
 
@@ -878,7 +1371,8 @@ function ScopedTaskManager() {
         </Modal>
       )}
 
-      {/* Keep one confirmation mounted for the originally selected task. */}
+      {/* Delete Task Confirmation */}
+
       {isManager && dialog === "delete" && (
         <ConfirmDialog
           key={selectedTaskId}
@@ -886,7 +1380,10 @@ function ScopedTaskManager() {
           onClose={closeDialog}
           onConfirm={handleDeleteTask}
           confirmDisabled={!canDelete}
-          getErrorMessage={(error) => error.message || "Unable to delete the task."}
+          getErrorMessage={(error) =>
+            error.message ||
+            "Unable to delete the task."
+          }
           title="Delete Task"
           description={
             isProcessing
@@ -894,7 +1391,9 @@ function ScopedTaskManager() {
               : dataPending
                 ? "Task information is being refreshed. Please wait or cancel."
                 : selectedTask && editTargetAvailable
-                  ? 'Are you sure you want to delete "' + selectedTask.title + '"? This action cannot be undone. All assignments associated with this task will also be removed.'
+                  ? 'Are you sure you want to delete "' +
+                    selectedTask.title +
+                    '"? This action cannot be undone. All assignments associated with this task will also be removed.'
                   : "The selected task is no longer available for deletion."
           }
           confirmText="Delete Task"

@@ -1,10 +1,13 @@
 import {
   getDashboardData,
+  getConfirmedDashboardData,
 } from "@/features/dashboard/services/dashboardService";
 
-// Retrieve current workspace statistics.
+// ==========================================
+// VALIDATE INPUT
+// ==========================================
 
-export function getWorkspaceStatistics(
+function validateStatisticsAccess(
   user,
   workspaceId
 ) {
@@ -13,9 +16,15 @@ export function getWorkspaceStatistics(
       "Workspace statistics are unavailable."
     );
   }
+}
 
-  const dashboard = getDashboardData({ id: workspaceId }, user);
+// ==========================================
+// FORMAT WORKSPACE STATISTICS
+// ==========================================
 
+function formatWorkspaceStatistics(
+  dashboard
+) {
   if (!dashboard) {
     throw new Error(
       "Unable to calculate workspace statistics."
@@ -32,4 +41,51 @@ export function getWorkspaceStatistics(
     activeTasks:
       dashboard.statistics.activeTasks,
   };
+}
+
+// ==========================================
+// SYNCHRONOUS WORKSPACE STATISTICS
+// ==========================================
+
+export function getWorkspaceStatistics(
+  user,
+  workspaceId
+) {
+  validateStatisticsAccess(
+    user,
+    workspaceId
+  );
+
+  const dashboard = getDashboardData(
+    { id: workspaceId },
+    user
+  );
+
+  return formatWorkspaceStatistics(
+    dashboard
+  );
+}
+
+// ==========================================
+// CONFIRMED WORKSPACE STATISTICS
+// ==========================================
+
+export async function getWorkspaceStatisticsAsync(
+  user,
+  workspaceId
+) {
+  validateStatisticsAccess(
+    user,
+    workspaceId
+  );
+
+  const dashboard =
+    await getConfirmedDashboardData(
+      { id: workspaceId },
+      user
+    );
+
+  return formatWorkspaceStatistics(
+    dashboard
+  );
 }

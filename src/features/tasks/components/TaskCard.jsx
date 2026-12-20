@@ -11,17 +11,19 @@ import {
   TASK_PRIORITY_CONFIG,
 } from "../constants/taskConstants";
 
-import {
-  formatTaskDate,
-} from "../utils/taskFormatting";
+import { formatTaskDate } from "../utils/taskFormatting";
 
 import TaskAssignees from "./TaskAssignees";
+import TaskStatusSelect from "./TaskStatusSelect";
 import TaskActions from "./TaskActions";
 
 export default function TaskCard({
   task,
   isManager = false,
   actionsDisabled = false,
+  statusDisabled = false,
+  processingTaskId = null,
+  onStatusChange,
   onOpenTask,
   onEditTask,
   onManageAssignees,
@@ -70,7 +72,14 @@ export default function TaskCard({
             onClick={(event) =>
               onOpenTask(task.id, event.currentTarget)
             }
-            className="max-w-full cursor-pointer rounded-sm text-left wrap-break-word text-foreground transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="
+              max-w-full cursor-pointer rounded-sm
+              text-left wrap-break-word text-foreground
+              transition-colors hover:text-primary
+              focus-visible:outline-2
+              focus-visible:outline-offset-2
+              focus-visible:outline-primary
+            "
           >
             {task.title}
           </button>
@@ -87,21 +96,31 @@ export default function TaskCard({
         {/* Status and priority */}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant={
-              TASK_STATUS_CONFIG[
-                task.status
-              ]?.variant ?? "default"
-            }
-          >
-            {task.status}
-          </Badge>
+          {typeof onStatusChange === "function" ? (
+            <TaskStatusSelect
+              status={task.status}
+              label={`Status for ${task.title}`}
+              disabled={statusDisabled}
+              isProcessing={processingTaskId === task.id}
+              onChange={(status) =>
+                onStatusChange(task.id, status)
+              }
+            />
+          ) : (
+            <Badge
+              variant={
+                TASK_STATUS_CONFIG[task.status]?.variant ??
+                "default"
+              }
+            >
+              {task.status}
+            </Badge>
+          )}
 
           <Badge
             variant={
-              TASK_PRIORITY_CONFIG[
-                task.priority
-              ]?.variant ?? "default"
+              TASK_PRIORITY_CONFIG[task.priority]?.variant ??
+              "default"
             }
           >
             {task.priority}

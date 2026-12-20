@@ -493,20 +493,79 @@ export function TaskProvider({
   // ==========================================
 
   const updateTaskStatus = useCallback(
-    (taskId, status, options = {}) =>
-      runMutation(
-        (mutationOptions) =>
-          taskService.updateTaskStatus(
-            user,
-            workspaceId,
-            taskId,
-            status,
-            mutationOptions
-          ),
-        options
-      ),
-    [user, workspaceId, runMutation]
-  );
+  async (taskId, status, options = {}) => {
+    const scope = requireTaskAccess();
+
+    // Wait for the latest authorized task collection.
+
+    await waitForLatestLoad(scope);
+
+    requireTaskAccess(scope);
+
+    options.assertActive?.();
+
+    // Retrieve the current task.
+
+    const currentTask =
+      currentTasksRef.current.find(
+        (task) => task.id === taskId
+      );
+
+    if (!currentTask) {
+      throw taskMutationError(
+        "missing",
+        "The task is unavailable or you no longer have access to it."
+      );
+    }
+
+    // Execute the status update.
+
+    const result = await runMutation(
+      (mutationOptions) =>
+        taskService.updateTaskStatus(
+          user,
+          workspaceId,
+          taskId,
+          status,
+          mutationOptions
+        ),
+      options
+    );
+
+    // Verify that the original scope is still active.
+
+    requireTaskAccess(scope);
+
+    options.assertActive?.();
+
+    // Verify the confirmed task response.
+
+    if (!result || result.id !== taskId) {
+      throw taskMutationError(
+        "committed",
+        "The status operation completed, but the current task could not be confirmed."
+      );
+    }
+
+    // Detect changes made by another operation.
+
+    if (result.status !== status) {
+      throw taskMutationError(
+        "committed",
+        "The current task status differs from the requested status. Review the latest task information."
+      );
+    }
+
+    return result;
+  },
+  [
+    user,
+    workspaceId,
+    requireTaskAccess,
+    waitForLatestLoad,
+    runMutation,
+  ]
+);
 
   // ==========================================
   // DELETE TASK

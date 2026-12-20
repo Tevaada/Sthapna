@@ -1,5 +1,4 @@
 import {
-  getTasksByWorkspaceId,
   getActivitiesByWorkspaceId,
 } from "../data/mockDashboardData";
 
@@ -12,13 +11,30 @@ import {
 } from "@/features/projects/constants/projectConstants";
 
 import {
+  TASK_STATUS,
+} from "@/features/tasks/constants/taskConstants";
+
+import {
   getWorkspaceProjectsSnapshot,
   getWorkspaceProjects,
 } from "@/features/projects/services/persistentProjectService";
 
-// Check dashboard management permission.
+import {
+  getWorkspaceTasksSnapshot,
+} from "@/features/tasks/services/taskService";
 
-export function canManageDashboard(user, membership) {
+import {
+  withWorkspaceProjectReadLock,
+} from "@/features/projects/storage/projectStorage";
+
+// ==========================================
+// DASHBOARD PERMISSIONS
+// ==========================================
+
+export function canManageDashboard(
+  user,
+  membership
+) {
   return Boolean(
     user?.role === "teacher" &&
     membership?.userId === user.id &&
@@ -26,7 +42,9 @@ export function canManageDashboard(user, membership) {
   );
 }
 
-// Normalize project progress.
+// ==========================================
+// NORMALIZE PROJECT PROGRESS
+// ==========================================
 
 function normalizeProgress(value) {
   const progress = Number(value ?? 0);
@@ -41,7 +59,9 @@ function normalizeProgress(value) {
   );
 }
 
-// Calculate project statistics.
+// ==========================================
+// PROJECT STATISTICS
+// ==========================================
 
 function calculateProjectSummary(projects) {
   const completed = projects.filter(
@@ -64,9 +84,8 @@ function calculateProjectSummary(projects) {
       ? Math.round(
           projects.reduce(
             (total, project) =>
-              total + normalizeProgress(
-                project.progress
-              ),
+              total +
+              normalizeProgress(project.progress),
             0
           ) / projects.length
         )
@@ -81,26 +100,31 @@ function calculateProjectSummary(projects) {
   };
 }
 
-// Calculate task statistics.
+// ==========================================
+// TASK STATISTICS
+// ==========================================
 
 function calculateTaskSummary(tasks) {
   const completed = tasks.filter(
-    (task) => task.status === "Completed"
+    (task) =>
+      task.status === TASK_STATUS.COMPLETED
   ).length;
 
   const inProgress = tasks.filter(
-    (task) => task.status === "In Progress"
+    (task) =>
+      task.status === TASK_STATUS.IN_PROGRESS
   ).length;
 
   const pending = tasks.filter(
-    (task) => task.status === "Pending"
+    (task) =>
+      task.status === TASK_STATUS.PENDING
   ).length;
 
   const active = inProgress + pending;
 
   const completionRate =
     tasks.length > 0
-      ? Math.round(
+      ? Math.floor(
           (completed / tasks.length) * 100
         )
       : 0;
@@ -115,41 +139,33 @@ function calculateTaskSummary(tasks) {
   };
 }
 
-// Retrieve tasks belonging to visible projects.
+// ==========================================
+// VISIBLE PERSISTENT TASKS
+// ==========================================
 
 function getVisibleTasks(
   workspaceId,
   user,
-  isManager,
   visibleProjectIds
 ) {
-  const workspaceTasks =
-    getTasksByWorkspaceId(workspaceId);
+  // The task service already validates workspace
+  // membership, project access and assignments.
 
-  return workspaceTasks.filter((task) => {
-    // Exclude tasks belonging to deleted
-    // or inaccessible projects.
+  const { tasks } = getWorkspaceTasksSnapshot(
+    user,
+    workspaceId
+  );
 
-    if (!visibleProjectIds.has(task.projectId)) {
-      return false;
-    }
-
-    // Workspace managers can view all valid tasks.
-
-    if (isManager) {
-      return true;
-    }
-
-    // Regular members can view their assigned tasks.
-
-    return (
-      task.assigneeIds?.includes(user.id) ??
-      false
-    );
-  });
+  return tasks.filter(
+    (task) =>
+      task.workspaceId === workspaceId &&
+      visibleProjectIds.has(task.projectId)
+  );
 }
 
-// Retrieve activities visible to the current user.
+// ==========================================
+// VISIBLE ACTIVITIES
+// ==========================================
 
 function getVisibleActivities(
   workspaceId,
@@ -163,7 +179,7 @@ function getVisibleActivities(
   const activities = workspaceActivities.filter(
     (activity) => {
       // Exclude activities associated with
-      // deleted or inaccessible projects.
+      // unavailable projects.
 
       if (
         activity.projectId != null &&
@@ -172,13 +188,12 @@ function getVisibleActivities(
         return false;
       }
 
-      // Workspace managers can view all valid activities.
+      // Workspace managers can view activities
+      // related to their accessible projects.
 
       if (isManager) {
         return true;
       }
-
-      // Activities directly related to the user.
 
       const isRelatedToUser =
         activity.actorId === user.id ||
@@ -187,8 +202,6 @@ function getVisibleActivities(
       if (isRelatedToUser) {
         return true;
       }
-
-      // Project-level activities for assigned projects.
 
       const isProjectActivity = [
         "project_created",
@@ -202,8 +215,6 @@ function getVisibleActivities(
     }
   );
 
-  // Sort newest activities first.
-
   return [...activities].sort(
     (first, second) =>
       new Date(second.createdAt).getTime() -
@@ -211,26 +222,30 @@ function getVisibleActivities(
   );
 }
 
-// Build dashboard data.
+// ==========================================
+// BUILD DASHBOARD DATA
+// ==========================================
 
-function buildDashboardData({ workspace, membership, projects }, user) {
+function buildDashboardData(
+  { workspace, membership, projects },
+  user
+) {
   const isManager = canManageDashboard(
     user,
     membership
   );
 
-  // Identify accessible project IDs.
-
   const visibleProjectIds = new Set(
-    projects.map((project) => project.id)
+    projects.map(
+      (project) => project.id
+    )
   );
 
-  // Retrieve visible tasks.
+  // Retrieve persistent and authorized tasks.
 
   const tasks = getVisibleTasks(
     workspace.id,
     user,
-    isManager,
     visibleProjectIds
   );
 
@@ -243,7 +258,7 @@ function buildDashboardData({ workspace, membership, projects }, user) {
     visibleProjectIds
   );
 
-  // Calculate summaries.
+  // Calculate statistics.
 
   const projectSummary =
     calculateProjectSummary(projects);
@@ -251,25 +266,29 @@ function buildDashboardData({ workspace, membership, projects }, user) {
   const taskSummary =
     calculateTaskSummary(tasks);
 
-  // Return dashboard data.
-
   return {
     workspaceId: workspace.id,
 
     isManager,
 
     statistics: {
-      totalProjects: projectSummary.total,
+      totalProjects:
+        projectSummary.total,
 
-      activeTasks: taskSummary.active,
+      activeTasks:
+        taskSummary.active,
 
-      teamMembers: workspace.members ?? 0,
+      teamMembers:
+        workspace.members ?? 0,
 
-      completedProjects: projectSummary.completed,
+      completedProjects:
+        projectSummary.completed,
 
-      completedTasks: taskSummary.completed,
+      completedTasks:
+        taskSummary.completed,
 
-      totalTasks: taskSummary.total,
+      totalTasks:
+        taskSummary.total,
     },
 
     projectSummary,
@@ -284,22 +303,75 @@ function buildDashboardData({ workspace, membership, projects }, user) {
   };
 }
 
-// Only the workspace identity is accepted from the caller. Permissions,
-// membership counts and projects are retrieved from the authenticated snapshot.
-export function getDashboardData(workspace, user) {
-  if (!workspace?.id || !user) return null;
+// ==========================================
+// SYNCHRONOUS DASHBOARD SNAPSHOT
+// ==========================================
+
+export function getDashboardData(
+  workspace,
+  user
+) {
+  if (!workspace?.id || !user) {
+    return null;
+  }
+
+  const snapshot =
+    getWorkspaceProjectsSnapshot(
+      user,
+      workspace.id
+    );
 
   return buildDashboardData(
-    getWorkspaceProjectsSnapshot(user, workspace.id),
+    snapshot,
     user
   );
 }
 
-export async function getDashboardDataAsync(workspace, user) {
-  if (!workspace?.id || !user) return null;
+// ==========================================
+// CONFIRMED DASHBOARD SNAPSHOT
+// ==========================================
 
-  return buildDashboardData(
-    await getWorkspaceProjects(user, workspace.id),
+export async function getConfirmedDashboardData(
+  workspace,
+  user
+) {
+  if (!workspace?.id || !user) {
+    return null;
+  }
+
+  return withWorkspaceProjectReadLock(() =>
+    getDashboardData(
+      workspace,
+      user
+    )
+  );
+}
+
+// ==========================================
+// ASYNCHRONOUS DASHBOARD RETRIEVAL
+// ==========================================
+
+export async function getDashboardDataAsync(
+  workspace,
+  user
+) {
+  if (!workspace?.id || !user) {
+    return null;
+  }
+
+  // Preserve existing project initialization
+  // and retrieval behavior.
+
+  await getWorkspaceProjects(
+    user,
+    workspace.id
+  );
+
+  // Retrieve project and task information
+  // inside one coordinated read.
+
+  return getConfirmedDashboardData(
+    workspace,
     user
   );
 }

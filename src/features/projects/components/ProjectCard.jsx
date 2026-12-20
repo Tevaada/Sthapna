@@ -23,7 +23,9 @@ import {
   DropdownSeparator,
 } from "@/components/ui/overlay";
 
-import { projectStatusConfig } from "@/constants/projectStatus";
+import {
+  projectStatusConfig,
+} from "@/constants/projectStatus";
 
 export default function ProjectCard({
   project,
@@ -42,23 +44,48 @@ export default function ProjectCard({
       };
 
   const members = project.members ?? [];
+
+  // ==========================================
+  // PROJECT PROGRESS
+  // ==========================================
+
   const progress = project.progress ?? 0;
 
-  const canEdit = typeof onEdit === "function";
+  const taskSummary = project.taskSummary;
 
-  const canDelete = typeof onDelete === "function";
+  const hasTaskSummary =
+    Number.isInteger(taskSummary?.total) &&
+    Number.isInteger(taskSummary?.completed) &&
+    taskSummary.total >= 0 &&
+    taskSummary.completed >= 0 &&
+    taskSummary.completed <= taskSummary.total;
+
+  // ==========================================
+  // PROJECT ACTIONS
+  // ==========================================
+
+  const canEdit =
+    typeof onEdit === "function";
+
+  const canDelete =
+    typeof onDelete === "function";
 
   const canManageMembers =
     typeof onManageMembers === "function";
 
   const hasActions =
-    canEdit || canDelete || canManageMembers;
+    canEdit ||
+    canDelete ||
+    canManageMembers;
 
   return (
-    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
+    <Card className="flex h-full min-w-0 flex-col transition-shadow hover:shadow-md">
+
+      {/* Project header */}
+
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-primary">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
             <Folder
               size={22}
               aria-hidden="true"
@@ -66,7 +93,10 @@ export default function ProjectCard({
           </div>
 
           <div className="flex items-center gap-2">
-            <Badge variant={status.variant} dot>
+            <Badge
+              variant={status.variant}
+              dot
+            >
               {status.label}
             </Badge>
 
@@ -77,7 +107,9 @@ export default function ProjectCard({
                 {canEdit && (
                   <DropdownItem
                     icon={Pencil}
-                    onClick={() => onEdit(project.id)}
+                    onClick={() =>
+                      onEdit(project.id)
+                    }
                   >
                     Edit Project
                   </DropdownItem>
@@ -115,27 +147,43 @@ export default function ProjectCard({
           </div>
         </div>
 
-        <h3 className="mt-3 break-words text-lg font-semibold text-foreground">
+        {/* Project information */}
+
+        <h3 className="mt-3 wrap-break-word text-lg font-semibold text-foreground">
           {project.name}
         </h3>
 
-        <p className="break-words text-sm leading-relaxed text-muted">
+        <p className="wrap-break-word text-sm leading-relaxed text-muted">
           {project.description ||
             "No description provided."}
         </p>
       </CardHeader>
 
+      {/* Project progress */}
+
       <CardContent className="flex-1">
-        <Progress
-          value={progress}
-          label="Project Progress"
-          variant={
-            progress >= 100
-              ? "success"
-              : "primary"
-          }
-        />
+        <div className="space-y-2">
+          <Progress
+            value={progress}
+            label="Project Progress"
+            variant={
+              progress >= 100
+                ? "success"
+                : "primary"
+            }
+          />
+
+          {hasTaskSummary && (
+            <p className="text-xs text-muted">
+              {taskSummary.total === 0
+                ? "No tasks yet"
+                : `${taskSummary.completed} of ${taskSummary.total} tasks completed`}
+            </p>
+          )}
+        </div>
       </CardContent>
+
+      {/* Project members */}
 
       <CardFooter className="justify-between">
         {members.length > 0 ? (

@@ -759,95 +759,131 @@ export async function updateTaskStatus(
   status,
   options = {}
 ) {
-  return performTaskMutation(user, options, (save) => {
-    const {
-      membership,
-      projectData,
-      taskData,
-      workspaceData,
-    } = getTaskAccessContext(
-      user,
-      workspaceId
-    );
-
-    const task = requireTask(
-      taskData,
-      workspaceId,
-      taskId
-    );
-
-    const project = requireProject(
-      projectData,
-      workspaceId,
-      task.projectId
-    );
-
-    const taskAssignments =
-      getValidTaskAssignments(
-        taskData,
-        projectData,
-        workspaceData
-      );
-
-    if (
-      !canUpdateTaskStatus(
-        user,
+  return performTaskMutation(
+    user,
+    options,
+    (save) => {
+      const {
         membership,
-        task,
+        projectData,
+        taskData,
+        workspaceData,
+      } = getTaskAccessContext(
+        user,
+        workspaceId
+      );
+
+      // Retrieve the current task.
+
+      const task = requireTask(
+        taskData,
+        workspaceId,
+        taskId
+      );
+
+      // Retrieve the parent project.
+
+      const project = requireProject(
+        projectData,
+        workspaceId,
+        task.projectId
+      );
+
+      // Retrieve currently valid assignments.
+
+      const taskAssignments =
+        getValidTaskAssignments(
+          taskData,
+          projectData,
+          workspaceData
+        );
+
+      // Verify status update permission.
+
+      if (
+        !canUpdateTaskStatus(
+          user,
+          membership,
+          task,
+          project,
+          projectData.projectMembers,
+          taskAssignments
+        )
+      ) {
+        throw taskMutationError(
+          "permission",
+          "You do not have permission to update this task's status."
+        );
+      }
+
+      // Validate the requested status.
+
+      if (!isValidTaskStatus(status)) {
+        throw taskMutationError(
+          "validation",
+          "Please select a valid task status."
+        );
+      }
+
+      // Prevent overwriting concurrent changes.
+
+      if (
+        options.expectedVersion !== undefined &&
+        options.expectedVersion !==
+          getTaskEditVersion(task)
+      ) {
+        throw taskMutationError(
+          "conflict",
+          "This task has changed. Refresh the task before updating its status."
+        );
+      }
+
+      // Avoid unnecessary storage writes.
+
+      if (task.status === status) {
+        return formatTask(
+          task,
+          project,
+          taskAssignments
+        );
+      }
+
+      // Update only the task status and timestamp.
+
+      const updatedTask = {
+        ...task,
+        status,
+        updatedAt: new Date().toISOString(),
+      };
+
+      // Preserve all other tasks and assignments.
+
+      const updatedData = {
+        ...taskData,
+
+        tasks: taskData.tasks.map(
+          (item) =>
+            item.id === taskId
+              ? updatedTask
+              : item
+        ),
+      };
+
+      // Prepare the response before saving.
+
+      const formattedTask = formatTask(
+        updatedTask,
         project,
-        projectData.projectMembers,
-        taskAssignments
-      )
-    ) {
-      throw taskMutationError("permission", "You do not have permission to update this task."
-      );
-    }
-
-    if (!isValidTaskStatus(status)) {
-      throw new Error(
-        "Invalid task status."
-      );
-    }
-
-    // Avoid unnecessary storage writes.
-    if (task.status === status) {
-      return formatTask(
-        task,
-        project,
         taskAssignments
       );
+
+      // Save through the coordinated mutation.
+
+      save(updatedData);
+
+      return formattedTask;
     }
-
-    const updatedTask = {
-      ...task,
-
-      status,
-
-      updatedAt:
-        new Date().toISOString(),
-    };
-
-    const updatedData = {
-      ...taskData,
-
-      tasks: taskData.tasks.map(
-        (item) =>
-          item.id === taskId
-            ? updatedTask
-            : item
-      ),
-    };
-
-    const formattedTask = formatTask(
-      updatedTask,
-      project,
-      taskAssignments
-    );
-
-    save(updatedData);
-
-    return formattedTask;
-  });
+  );
 }
 
 // ==========================================

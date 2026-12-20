@@ -6,6 +6,7 @@ import {
   getProjectData,
   initializeProjectStorageIfNeeded,
   saveProjectData,
+  withWorkspaceProjectReadLock,
   withWorkspaceProjectWriteLock,
 } from "../storage/projectStorage";
 
@@ -22,6 +23,14 @@ import {
 } from "../utils/projectValidation";
 
 import {
+  calculateProjectProgress,
+} from "../utils/projectProgress";
+
+import {
+  getTaskData,
+} from "@/features/tasks/storage/taskStorage";
+
+import {
   getUserWorkspacesSnapshot,
 } from "@/features/workspaces/services/workspaceService";
 
@@ -32,7 +41,9 @@ import {
 
 const REQUEST_DELAY = 800;
 
-// Simulate an asynchronous backend request.
+// ==========================================
+// REQUEST SIMULATION
+// ==========================================
 
 function simulateRequest(options = {}) {
   return new Promise((resolve, reject) => {
@@ -52,14 +63,22 @@ function simulateRequest(options = {}) {
   });
 }
 
-// Retrieve the current workspace membership.
+// ==========================================
+// WORKSPACE ACCESS
+// ==========================================
 
-function requireWorkspaceAccess(user, workspaceId) {
+function requireWorkspaceAccess(
+  user,
+  workspaceId
+) {
+  requireAuthenticatedUser(user);
+
   const workspaces =
     getUserWorkspacesSnapshot(user);
 
   const result = workspaces.find(
-    (item) => item.workspace.id === workspaceId
+    (item) =>
+      item.workspace.id === workspaceId
   );
 
   if (
@@ -78,9 +97,15 @@ function requireWorkspaceAccess(user, workspaceId) {
   return result;
 }
 
-// Find a project within the requested workspace.
+// ==========================================
+// PROJECT LOOKUP
+// ==========================================
 
-function requireProject(data, workspaceId, projectId) {
+function requireProject(
+  data,
+  workspaceId,
+  projectId
+) {
   const project = data.projects.find(
     (item) =>
       item.id === projectId &&
@@ -94,7 +119,9 @@ function requireProject(data, workspaceId, projectId) {
   return project;
 }
 
-// Validate project input before saving.
+// ==========================================
+// PROJECT VALIDATION
+// ==========================================
 
 function requireValidProjectData(projectData) {
   const validation =
@@ -113,11 +140,18 @@ function requireValidProjectData(projectData) {
   return validation.values;
 }
 
-// Convert stored memberships into UI-friendly members.
+// ==========================================
+// PROJECT FORMATTING
+// ==========================================
 
-function formatProject(project, projectMembers) {
+function formatProject(
+  project,
+  projectMembers,
+  tasks
+) {
   const memberships = projectMembers.filter(
-    (member) => member.projectId === project.id
+    (member) =>
+      member.projectId === project.id
   );
 
   const userIds = memberships.map(
@@ -132,7 +166,9 @@ function formatProject(project, projectMembers) {
 
   const members = memberships
     .map((membership) => {
-      const user = userMap.get(membership.userId);
+      const user = userMap.get(
+        membership.userId
+      );
 
       if (!user) {
         return null;
@@ -146,51 +182,120 @@ function formatProject(project, projectMembers) {
     })
     .filter(Boolean);
 
+  // Only calculate progress using tasks
+  // belonging to the correct workspace.
+
+  const workspaceTasks = tasks.filter(
+    (task) =>
+      task.workspaceId === project.workspaceId
+  );
+
+  const taskSummary = calculateProjectProgress(
+    project.id,
+    workspaceTasks
+  );
+
   return {
     ...project,
+
+    // Automatically calculated progress.
+    progress: taskSummary.progress,
+
+    taskSummary,
+
     members,
   };
 }
 
-// Retrieve projects visible to the current user.
+// ==========================================
+// READ: WORKSPACE PROJECT SNAPSHOT
+// ==========================================
 
 export function getWorkspaceProjectsSnapshot(
   user,
   workspaceId
 ) {
-  const { workspace, membership } = requireWorkspaceAccess(
-    user,
-    workspaceId
-  );
+  const { workspace, membership } =
+    requireWorkspaceAccess(
+      user,
+      workspaceId
+    );
 
-  const data = getProjectData({ persistInitialData: false });
+  const data = getProjectData({
+    persistInitialData: false,
+  });
 
-  const projects = data.projects
-    .filter(
-      (project) =>
-        project.workspaceId === workspaceId &&
-        canViewProject(
-          user,
-          membership,
-          project,
-          data.projectMembers
-        )
-    )
-    .map((project) =>
-      formatProject(
+  const visibleProjects = data.projects.filter(
+    (project) =>
+      project.workspaceId === workspaceId &&
+      canViewProject(
+        user,
+        membership,
         project,
         data.projectMembers
       )
-    );
+  );
 
-  return { workspace, membership, projects };
+  // No project access means no task information
+  // needs to be retrieved.
+
+  if (visibleProjects.length === 0) {
+    return {
+      workspace,
+      membership,
+      projects: [],
+    };
+  }
+
+  const { tasks } = getTaskData();
+
+  const projects = visibleProjects.map(
+    (project) =>
+      formatProject(
+        project,
+        data.projectMembers,
+        tasks
+      )
+  );
+
+  return {
+    workspace,
+    membership,
+    projects,
+  };
 }
 
-export function getProjectsSnapshot(user, workspaceId) {
-  return getWorkspaceProjectsSnapshot(user, workspaceId).projects;
+export function getProjectsSnapshot(
+  user,
+  workspaceId
+) {
+  return getWorkspaceProjectsSnapshot(
+    user,
+    workspaceId
+  ).projects;
 }
 
-// READ: Retrieve workspace projects.
+// ==========================================
+// READ: CONFIRMED PROJECT SNAPSHOT
+// ==========================================
+
+export async function getConfirmedWorkspaceProjectsSnapshot(
+  user,
+  workspaceId
+) {
+  requireAuthenticatedUser(user);
+
+  return withWorkspaceProjectReadLock(() =>
+    getWorkspaceProjectsSnapshot(
+      user,
+      workspaceId
+    )
+  );
+}
+
+// ==========================================
+// READ: WORKSPACE PROJECTS
+// ==========================================
 
 export async function getWorkspaceProjects(
   user,
@@ -198,23 +303,45 @@ export async function getWorkspaceProjects(
   options = {}
 ) {
   requireAuthenticatedUser(user);
+
   await simulateRequest(options);
 
-  requireWorkspaceAccess(user, workspaceId);
-  await initializeProjectStorageIfNeeded(() => requireWorkspaceAccess(user, workspaceId));
+  requireWorkspaceAccess(
+    user,
+    workspaceId
+  );
 
-  return getWorkspaceProjectsSnapshot(
+  await initializeProjectStorageIfNeeded(
+    () =>
+      requireWorkspaceAccess(
+        user,
+        workspaceId
+      )
+  );
+
+  return getConfirmedWorkspaceProjectsSnapshot(
     user,
     workspaceId
   );
 }
 
-export async function getProjects(user, workspaceId, options = {}) {
-  const result = await getWorkspaceProjects(user, workspaceId, options);
+export async function getProjects(
+  user,
+  workspaceId,
+  options = {}
+) {
+  const result = await getWorkspaceProjects(
+    user,
+    workspaceId,
+    options
+  );
+
   return result.projects;
 }
 
-// READ: Retrieve a single project.
+// ==========================================
+// READ: SINGLE PROJECT
+// ==========================================
 
 export async function getProject(
   user,
@@ -223,44 +350,65 @@ export async function getProject(
   options = {}
 ) {
   requireAuthenticatedUser(user);
+
   await simulateRequest(options);
 
-  requireWorkspaceAccess(user, workspaceId);
-  await initializeProjectStorageIfNeeded(() => requireWorkspaceAccess(user, workspaceId));
-
-  const { membership } = requireWorkspaceAccess(
+  requireWorkspaceAccess(
     user,
     workspaceId
   );
 
-  const data = getProjectData({ persistInitialData: false });
-
-  const project = requireProject(
-    data,
-    workspaceId,
-    projectId
+  await initializeProjectStorageIfNeeded(
+    () =>
+      requireWorkspaceAccess(
+        user,
+        workspaceId
+      )
   );
 
-  if (
-    !canViewProject(
-      user,
-      membership,
-      project,
-      data.projectMembers
-    )
-  ) {
-    throw new Error(
-      "You do not have permission to view this project."
+  return withWorkspaceProjectReadLock(() => {
+    const { membership } =
+      requireWorkspaceAccess(
+        user,
+        workspaceId
+      );
+
+    const data = getProjectData({
+      persistInitialData: false,
+    });
+
+    const project = requireProject(
+      data,
+      workspaceId,
+      projectId
     );
-  }
 
-  return formatProject(
-    project,
-    data.projectMembers
-  );
+    if (
+      !canViewProject(
+        user,
+        membership,
+        project,
+        data.projectMembers
+      )
+    ) {
+      throw new Error(
+        "You do not have permission to view this project."
+      );
+    }
+
+    const { tasks } = getTaskData();
+
+    return formatProject(
+      project,
+      data.projectMembers,
+      tasks
+    );
+  });
 }
 
-// CREATE: Create and persist a project.
+// ==========================================
+// CREATE: NEW PROJECT
+// ==========================================
 
 export async function createProject(
   user,
@@ -269,13 +417,15 @@ export async function createProject(
   options = {}
 ) {
   requireAuthenticatedUser(user);
+
   await simulateRequest(options);
 
   return withWorkspaceProjectWriteLock(() => {
-    const { membership } = requireWorkspaceAccess(
-      user,
-      workspaceId
-    );
+    const { membership } =
+      requireWorkspaceAccess(
+        user,
+        workspaceId
+      );
 
     if (
       !canCreateProject(
@@ -294,7 +444,8 @@ export async function createProject(
 
     const data = getProjectData();
 
-    const timestamp = new Date().toISOString();
+    const timestamp =
+      new Date().toISOString();
 
     const project = {
       ...PROJECT_DEFAULTS,
@@ -303,6 +454,8 @@ export async function createProject(
       workspaceId,
 
       ...values,
+
+      progress: 0,
 
       createdBy: user.id,
       createdAt: timestamp,
@@ -318,9 +471,12 @@ export async function createProject(
       ],
     };
 
+    // A newly created project has no tasks.
+
     const formattedProject = formatProject(
       project,
-      updatedData.projectMembers
+      updatedData.projectMembers,
+      []
     );
 
     saveProjectData(updatedData);
@@ -329,7 +485,9 @@ export async function createProject(
   });
 }
 
-// UPDATE: Update an existing project.
+// ==========================================
+// UPDATE: EXISTING PROJECT
+// ==========================================
 
 export async function updateProject(
   user,
@@ -339,13 +497,15 @@ export async function updateProject(
   options = {}
 ) {
   requireAuthenticatedUser(user);
+
   await simulateRequest(options);
 
   return withWorkspaceProjectWriteLock(() => {
-    const { membership } = requireWorkspaceAccess(
-      user,
-      workspaceId
-    );
+    const { membership } =
+      requireWorkspaceAccess(
+        user,
+        workspaceId
+      );
 
     const data = getProjectData();
 
@@ -370,27 +530,36 @@ export async function updateProject(
     const values = requireValidProjectData({
       ...project,
       ...projectData,
+
+      // Progress is no longer manually editable.
+      // Preserve the legacy storage field.
+      progress: project.progress ?? 0,
     });
 
     const updatedProject = {
       ...project,
       ...values,
+
       updatedAt: new Date().toISOString(),
     };
 
     const updatedData = {
       ...data,
 
-      projects: data.projects.map((item) =>
-        item.id === projectId
-          ? updatedProject
-          : item
+      projects: data.projects.map(
+        (item) =>
+          item.id === projectId
+            ? updatedProject
+            : item
       ),
     };
 
+    const { tasks } = getTaskData();
+
     const formattedProject = formatProject(
       updatedProject,
-      updatedData.projectMembers
+      updatedData.projectMembers,
+      tasks
     );
 
     saveProjectData(updatedData);
@@ -399,7 +568,9 @@ export async function updateProject(
   });
 }
 
-// DELETE: Delete a project and its memberships.
+// ==========================================
+// DELETE: PROJECT AND MEMBERSHIPS
+// ==========================================
 
 export async function deleteProject(
   user,
@@ -408,13 +579,15 @@ export async function deleteProject(
   options = {}
 ) {
   requireAuthenticatedUser(user);
+
   await simulateRequest(options);
 
   return withWorkspaceProjectWriteLock(() => {
-    const { membership } = requireWorkspaceAccess(
-      user,
-      workspaceId
-    );
+    const { membership } =
+      requireWorkspaceAccess(
+        user,
+        workspaceId
+      );
 
     const data = getProjectData();
 
