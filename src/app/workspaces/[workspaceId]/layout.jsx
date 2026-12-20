@@ -1,8 +1,9 @@
+
 import WorkspaceGuard from "@/features/workspaces/components/WorkspaceGuard";
 
-import {
-  ProjectProvider,
-} from "@/features/projects/context/ProjectProvider";
+import { ProjectProvider } from "@/features/projects/context/ProjectProvider";
+
+import { TaskProvider } from "@/features/tasks/context/TaskProvider";
 
 export default async function WorkspaceLayout({
   children,
@@ -16,7 +17,12 @@ export default async function WorkspaceLayout({
         key={workspaceId}
         workspaceId={workspaceId}
       >
-        {children}
+        <TaskProvider
+          key={workspaceId}
+          workspaceId={workspaceId}
+        >
+          {children}
+        </TaskProvider>
       </ProjectProvider>
     </WorkspaceGuard>
   );

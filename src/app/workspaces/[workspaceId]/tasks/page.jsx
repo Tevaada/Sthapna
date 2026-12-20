@@ -1,15 +1,19 @@
+
+import PageContainer from "@/components/layout/PageContainer";
+
+import PageHeader from "@/components/ui/PageHeader";
+
+import TaskManager from "@/features/tasks/components/TaskManager";
+
 export default function TasksPage() {
   return (
-    <main className="min-h-screen bg-slate-50 p-8">
+    <PageContainer>
+      <PageHeader
+        title="Tasks"
+        description="Manage and track your project tasks."
+      />
 
-      <h1 className="text-3xl font-bold text-slate-800">
-        Tasks
-      </h1>
-
-      <p className="mt-2 text-slate-500">
-        Manage and track your project tasks.
-      </p>
-
-    </main>
+      <TaskManager />
+    </PageContainer>
   );
 }

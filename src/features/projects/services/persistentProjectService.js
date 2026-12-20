@@ -4,6 +4,7 @@ import {
 
 import {
   getProjectData,
+  initializeProjectStorageIfNeeded,
   saveProjectData,
   withWorkspaceProjectWriteLock,
 } from "../storage/projectStorage";
@@ -162,7 +163,7 @@ export function getWorkspaceProjectsSnapshot(
     workspaceId
   );
 
-  const data = getProjectData();
+  const data = getProjectData({ persistInitialData: false });
 
   const projects = data.projects
     .filter(
@@ -199,6 +200,9 @@ export async function getWorkspaceProjects(
   requireAuthenticatedUser(user);
   await simulateRequest(options);
 
+  requireWorkspaceAccess(user, workspaceId);
+  await initializeProjectStorageIfNeeded(() => requireWorkspaceAccess(user, workspaceId));
+
   return getWorkspaceProjectsSnapshot(
     user,
     workspaceId
@@ -221,12 +225,15 @@ export async function getProject(
   requireAuthenticatedUser(user);
   await simulateRequest(options);
 
+  requireWorkspaceAccess(user, workspaceId);
+  await initializeProjectStorageIfNeeded(() => requireWorkspaceAccess(user, workspaceId));
+
   const { membership } = requireWorkspaceAccess(
     user,
     workspaceId
   );
 
-  const data = getProjectData();
+  const data = getProjectData({ persistInitialData: false });
 
   const project = requireProject(
     data,

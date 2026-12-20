@@ -1,5 +1,6 @@
 import {
   getProjectData,
+  initializeProjectStorageIfNeeded,
   saveProjectData,
   withWorkspaceProjectWriteLock,
 } from "../storage/projectStorage";
@@ -80,7 +81,7 @@ function requireProjectManagementAccess(
     );
   }
 
-  const projectData = getProjectData();
+  const projectData = getProjectData({ persistInitialData: false });
 
   const project = projectData.projects.find(
     (item) =>
@@ -235,6 +236,9 @@ export async function getProjectMembers(
 ) {
   requireAuthenticatedUser(user);
   await simulateRequest(options);
+
+  requireProjectManagementAccess(user, workspaceId, projectId);
+  await initializeProjectStorageIfNeeded(() => requireProjectManagementAccess(user, workspaceId, projectId));
 
   return getProjectMembersSnapshot(
     user,

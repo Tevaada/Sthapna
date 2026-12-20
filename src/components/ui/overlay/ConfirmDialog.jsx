@@ -43,6 +43,8 @@ export default function ConfirmDialog({
   confirmText = "Confirm",
   cancelText = "Cancel",
   variant = "default",
+  confirmDisabled = false,
+  getErrorMessage,
 }) {
   const [loading, setLoading] = useState(false);
 
@@ -67,6 +69,7 @@ export default function ConfirmDialog({
   async function handleConfirm() {
     if (
       submittingRef.current ||
+      confirmDisabled ||
       typeof onConfirm !== "function"
     ) {
       return;
@@ -83,14 +86,12 @@ export default function ConfirmDialog({
 
       onClose?.();
     } catch (error) {
-      console.error(
-        "Confirmation action failed:",
-        error
-      );
-
-      setError(
-        "Unable to complete this action. Please try again."
-      );
+      if (getErrorMessage) {
+        setError(getErrorMessage(error));
+      } else {
+        console.error("Confirmation action failed:", error);
+        setError("Unable to complete this action. Please try again.");
+      }
     } finally {
       submittingRef.current = false;
 
@@ -123,7 +124,7 @@ export default function ConfirmDialog({
             loading={loading}
             loadingText="Processing..."
             disabled={
-              typeof onConfirm !== "function"
+              confirmDisabled || typeof onConfirm !== "function"
             }
             onClick={handleConfirm}
           >

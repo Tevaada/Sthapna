@@ -3,18 +3,35 @@ import {
   mockProjectMembers,
 } from "../data/mockProjects";
 
+import { runCoordinatedStorageMutation, runCoordinatedStorageRead } from "./storageWriteCoordinator";
+
 export const PROJECT_STORAGE_KEY =
   "sthapna_project_data";
 
 export const WORKSPACE_PROJECT_CHANGE_EVENT = "sthapna-workspace-project-change";
 
+export async function withWorkspaceProjectReadLock(operation) {
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    throw new Error("Browser storage coordination is unavailable. Web Locks are required.");
+  }
+
+  return navigator.locks.request("sthapna-workspace-project-write", () =>
+    runCoordinatedStorageRead(operation)
+  );
+}
+
 const STORAGE_VERSION = 1;
 
 // Serialize workspace and project read-modify-write operations across tabs.
 export async function withWorkspaceProjectWriteLock(operation) {
-  const result = typeof navigator !== "undefined" && navigator.locks
-    ? await navigator.locks.request("sthapna-workspace-project-write", operation)
-    : operation();
+  // Uncoordinated writes would invalidate the confirmed IndexedDB revision.
+  if (typeof navigator === "undefined" || !navigator.locks) {
+    throw new Error("Browser storage coordination is unavailable. Web Locks are required.");
+  }
+
+  const result = await navigator.locks.request("sthapna-workspace-project-write", () =>
+    runCoordinatedStorageMutation(operation)
+  );
 
   // Native storage events only reach other documents. Notify the current tab
   // after the entire mutation, including any workspace cleanup, succeeds.
@@ -144,7 +161,7 @@ export function saveProjectData(data) {
 
 // Initialize storage when no project data exists.
 
-export function initializeProjectStorage() {
+export function initializeProjectStorage({ persistInitialData = true } = {}) {
   ensureBrowserEnvironment();
 
   let storedData;
@@ -165,7 +182,7 @@ export function initializeProjectStorage() {
 
   const initialData = createInitialProjectData();
 
-  return saveProjectData(initialData);
+  return persistInitialData ? saveProjectData(initialData) : initialData;
 }
 
 // Convert stored JSON into validated project data.
@@ -192,8 +209,20 @@ function parseProjectData(storedData) {
 
 // Retrieve the current project data.
 
-export function getProjectData() {
-  return initializeProjectStorage();
+export function getProjectData(options) {
+  return initializeProjectStorage(options);
+}
+
+// Async service reads initialize under the mutation lock. Synchronous reads
+// can display the seed independently without racing a writer.
+export async function initializeProjectStorageIfNeeded(beforeInitialize) {
+  ensureBrowserEnvironment();
+  if (window.localStorage.getItem(PROJECT_STORAGE_KEY) !== null) return;
+
+  await withWorkspaceProjectWriteLock(() => {
+    beforeInitialize?.();
+    return initializeProjectStorage();
+  });
 }
 
 // Retrieve projects belonging to a workspace.
@@ -201,7 +230,7 @@ export function getProjectData() {
 export function getStoredProjectsByWorkspaceId(
   workspaceId
 ) {
-  const { projects } = getProjectData();
+  const { projects } = getProjectData({ persistInitialData: false });
 
   return projects.filter(
     (project) =>
@@ -212,7 +241,7 @@ export function getStoredProjectsByWorkspaceId(
 // Retrieve an individual project.
 
 export function getStoredProjectById(projectId) {
-  const { projects } = getProjectData();
+  const { projects } = getProjectData({ persistInitialData: false });
 
   return (
     projects.find(
@@ -224,7 +253,7 @@ export function getStoredProjectById(projectId) {
 // Retrieve memberships belonging to a project.
 
 export function getStoredProjectMembers(projectId) {
-  const { projectMembers } = getProjectData();
+  const { projectMembers } = getProjectData({ persistInitialData: false });
 
   return projectMembers.filter(
     (member) => member.projectId === projectId
@@ -236,7 +265,7 @@ export function getStoredProjectMembers(projectId) {
 export function getStoredUserProjectMemberships(
   userId
 ) {
-  const { projectMembers } = getProjectData();
+  const { projectMembers } = getProjectData({ persistInitialData: false });
 
   return projectMembers.filter(
     (member) => member.userId === userId
