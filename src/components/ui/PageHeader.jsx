@@ -28,7 +28,7 @@ export default function PageHeader({
         </h1>
 
         {description && (
-          <p className="mt-2 text-sm leading-relaxed text-muted">
+          <p className="mt-2 wrap-break-word text-sm leading-relaxed text-muted">
             {description}
           </p>
         )}

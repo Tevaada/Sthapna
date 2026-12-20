@@ -19,13 +19,14 @@ import * as projectService from "../services/persistentProjectService";
 
 import * as projectMemberService from "../services/projectMemberService";
 
-import { PROJECT_STORAGE_KEY } from "../storage/projectStorage";
+import { PROJECT_STORAGE_KEY, WORKSPACE_PROJECT_CHANGE_EVENT } from "../storage/projectStorage";
+import { getDashboardData, getDashboardDataAsync } from "@/features/dashboard/services/dashboardService";
 
 const ProjectContext = createContext(null);
 
 const INITIAL_STATE = {
   scopeKey: null,
-  projects: [],
+  dashboard: null,
   status: "loading",
   error: "",
 };
@@ -38,7 +39,6 @@ export function ProjectProvider({
 
   const {
     getWorkspaceById,
-    storageRevision,
   } = useWorkspaces();
 
   const workspaceResult =
@@ -93,20 +93,20 @@ export function ProjectProvider({
       setState((previous) => ({
         scopeKey,
 
-        projects:
+        dashboard:
           previous.scopeKey === scopeKey
-            ? previous.projects
-            : [],
+            ? previous.dashboard
+            : null,
 
         status: "loading",
         error: "",
       }));
 
       try {
-        const projects =
-          await projectService.getProjects(
-            user,
-            workspaceId
+        const dashboard =
+          await getDashboardDataAsync(
+            { id: workspaceId },
+            user
           );
 
         if (
@@ -118,7 +118,7 @@ export function ProjectProvider({
 
         setState({
           scopeKey,
-          projects,
+          dashboard,
           status: "success",
           error: "",
         });
@@ -132,7 +132,7 @@ export function ProjectProvider({
 
         setState({
           scopeKey,
-          projects: [],
+          dashboard: null,
           status: "error",
 
           error:
@@ -162,7 +162,6 @@ export function ProjectProvider({
   }, [
     scopeKey,
     refreshProjects,
-    storageRevision,
   ]);
 
   // Synchronize projects directly from storage.
@@ -179,22 +178,22 @@ export function ProjectProvider({
     requestRef.current += 1;
 
     try {
-      const projects =
-        projectService.getProjectsSnapshot(
-          user,
-          workspaceId
+      const dashboard =
+        getDashboardData(
+          { id: workspaceId },
+          user
         );
 
       setState({
         scopeKey,
-        projects,
+        dashboard,
         status: "success",
         error: "",
       });
     } catch (error) {
       setState({
         scopeKey,
-        projects: [],
+        dashboard: null,
         status: "error",
 
         error:
@@ -224,12 +223,14 @@ export function ProjectProvider({
       "storage",
       handleStorage
     );
+    window.addEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, synchronizeProjects);
 
     return () => {
       window.removeEventListener(
         "storage",
         handleStorage
       );
+      window.removeEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, synchronizeProjects);
     };
   }, [synchronizeProjects]);
 
@@ -261,15 +262,12 @@ export function ProjectProvider({
           options
         );
 
-      synchronizeProjects();
-
       return project;
     },
     [
       user,
       workspaceId,
       requireProjectAccess,
-      synchronizeProjects,
     ]
   );
 
@@ -292,15 +290,12 @@ export function ProjectProvider({
           options
         );
 
-      synchronizeProjects();
-
       return project;
     },
     [
       user,
       workspaceId,
       requireProjectAccess,
-      synchronizeProjects,
     ]
   );
 
@@ -318,15 +313,12 @@ export function ProjectProvider({
           options
         );
 
-      synchronizeProjects();
-
       return result;
     },
     [
       user,
       workspaceId,
       requireProjectAccess,
-      synchronizeProjects,
     ]
   );
 
@@ -393,8 +385,6 @@ export function ProjectProvider({
           options
         );
 
-      synchronizeProjects();
-
       requireProjectAccess();
 
       return result;
@@ -403,7 +393,6 @@ export function ProjectProvider({
       user,
       workspaceId,
       requireProjectAccess,
-      synchronizeProjects,
     ]
   );
 
@@ -426,8 +415,6 @@ export function ProjectProvider({
           options
         );
 
-      synchronizeProjects();
-
       requireProjectAccess();
 
       return result;
@@ -436,26 +423,16 @@ export function ProjectProvider({
       user,
       workspaceId,
       requireProjectAccess,
-      synchronizeProjects,
     ]
   );
 
   // Only expose projects from the current scope.
 
-  const projects = useMemo(() => {
-    if (
-      !scopeKey ||
-      state.scopeKey !== scopeKey
-    ) {
-      return [];
-    }
+  const dashboard = scopeKey && state.scopeKey === scopeKey
+    ? state.dashboard
+    : null;
 
-    return state.projects;
-  }, [
-    scopeKey,
-    state.scopeKey,
-    state.projects,
-  ]);
+  const projects = useMemo(() => dashboard?.projects ?? [], [dashboard]);
 
   // Calculate loading and error states.
 
@@ -491,6 +468,7 @@ export function ProjectProvider({
       workspaceId,
 
       projects,
+      dashboard,
       isLoading,
       error,
 
@@ -510,6 +488,7 @@ export function ProjectProvider({
     [
       workspaceId,
       projects,
+      dashboard,
       isLoading,
       error,
       refreshProjects,

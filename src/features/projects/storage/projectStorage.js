@@ -6,15 +6,23 @@ import {
 export const PROJECT_STORAGE_KEY =
   "sthapna_project_data";
 
+export const WORKSPACE_PROJECT_CHANGE_EVENT = "sthapna-workspace-project-change";
+
 const STORAGE_VERSION = 1;
 
 // Serialize workspace and project read-modify-write operations across tabs.
-export function withWorkspaceProjectWriteLock(operation) {
-  if (typeof navigator !== "undefined" && navigator.locks) {
-    return navigator.locks.request("sthapna-workspace-project-write", operation);
+export async function withWorkspaceProjectWriteLock(operation) {
+  const result = typeof navigator !== "undefined" && navigator.locks
+    ? await navigator.locks.request("sthapna-workspace-project-write", operation)
+    : operation();
+
+  // Native storage events only reach other documents. Notify the current tab
+  // after the entire mutation, including any workspace cleanup, succeeds.
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new Event(WORKSPACE_PROJECT_CHANGE_EVENT));
   }
 
-  return operation();
+  return result;
 }
 
 // Create independent copies of the initial mock data.

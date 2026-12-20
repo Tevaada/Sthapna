@@ -54,8 +54,6 @@ function simulateRequest(options = {}) {
 // Retrieve the current workspace membership.
 
 function requireWorkspaceAccess(user, workspaceId) {
-  requireAuthenticatedUser(user);
-
   const workspaces =
     getUserWorkspacesSnapshot(user);
 
@@ -155,18 +153,18 @@ function formatProject(project, projectMembers) {
 
 // Retrieve projects visible to the current user.
 
-export function getProjectsSnapshot(
+export function getWorkspaceProjectsSnapshot(
   user,
   workspaceId
 ) {
-  const { membership } = requireWorkspaceAccess(
+  const { workspace, membership } = requireWorkspaceAccess(
     user,
     workspaceId
   );
 
   const data = getProjectData();
 
-  return data.projects
+  const projects = data.projects
     .filter(
       (project) =>
         project.workspaceId === workspaceId &&
@@ -183,11 +181,17 @@ export function getProjectsSnapshot(
         data.projectMembers
       )
     );
+
+  return { workspace, membership, projects };
+}
+
+export function getProjectsSnapshot(user, workspaceId) {
+  return getWorkspaceProjectsSnapshot(user, workspaceId).projects;
 }
 
 // READ: Retrieve workspace projects.
 
-export async function getProjects(
+export async function getWorkspaceProjects(
   user,
   workspaceId,
   options = {}
@@ -195,10 +199,15 @@ export async function getProjects(
   requireAuthenticatedUser(user);
   await simulateRequest(options);
 
-  return getProjectsSnapshot(
+  return getWorkspaceProjectsSnapshot(
     user,
     workspaceId
   );
+}
+
+export async function getProjects(user, workspaceId, options = {}) {
+  const result = await getWorkspaceProjects(user, workspaceId, options);
+  return result.projects;
 }
 
 // READ: Retrieve a single project.
