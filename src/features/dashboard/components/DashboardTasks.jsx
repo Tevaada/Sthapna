@@ -6,13 +6,21 @@ import {
   CircleCheck,
   Clock,
   CircleDashed,
+  AlertCircle,
+  CalendarDays,
 } from "lucide-react";
 
 import Card from "@/components/ui/Card";
+import {
+  calculateTaskDeadlineStatistics,
+  TASK_DEADLINE,
+} from "@/features/tasks/utils/taskDeadline";
 
 export default function DashboardTasks({
   workspaceId,
   summary,
+  tasks = [],
+  deadlineToday,
   isManager = false,
 }) {
   const statuses = [
@@ -38,6 +46,29 @@ export default function DashboardTasks({
       title: "Pending",
       value: summary.pending,
       icon: CircleDashed,
+      className: "bg-warning-soft text-warning",
+    },
+  ];
+
+  const deadlineStatistics = calculateTaskDeadlineStatistics(tasks, deadlineToday);
+
+  const deadlines = [
+    {
+      title: "Overdue",
+      value: deadlineStatistics[TASK_DEADLINE.OVERDUE],
+      icon: AlertCircle,
+      className: "bg-danger-soft text-danger",
+    },
+    {
+      title: "Due Today",
+      value: deadlineStatistics[TASK_DEADLINE.DUE_TODAY],
+      icon: Clock,
+      className: "bg-warning-soft text-warning",
+    },
+    {
+      title: "Due Soon",
+      value: deadlineStatistics[TASK_DEADLINE.DUE_SOON],
+      icon: CalendarDays,
       className: "bg-warning-soft text-warning",
     },
   ];
@@ -134,6 +165,24 @@ export default function DashboardTasks({
               </div>
             );
           })}
+        </div>
+
+        <div
+          role="group"
+          aria-label="Deadline statistics"
+          className="mt-3 grid min-w-0 grid-cols-1 gap-3 @min-[560px]:grid-cols-3"
+        >
+          {deadlines.map(({ title, value, icon: Icon, className }) => (
+            <div key={title} className={`min-w-0 rounded-lg p-3 ${className}`}>
+              <div className="flex items-center gap-2">
+                <Icon size={18} className="shrink-0" aria-hidden="true" />
+                <p className="text-sm font-medium">{title}</p>
+              </div>
+              <p className="mt-2 text-center text-2xl font-bold tabular-nums">
+                {value}
+              </p>
+            </div>
+          ))}
         </div>
 
         {/* Task Completion Rate */}

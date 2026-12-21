@@ -17,6 +17,7 @@ import { useAuth } from "@/features/auth/context/AuthProvider";
 import { useWorkspaces } from "@/features/workspaces/context/WorkspaceProvider";
 
 import { useProjects } from "@/features/projects/context/ProjectProvider";
+import useTaskDeadlineDate from "@/features/tasks/hooks/useTaskDeadlineDate";
 
 import {
   canManageDashboard,
@@ -29,6 +30,7 @@ export default function DashboardOverview({
   workspaceId,
 }) {
   const { user } = useAuth();
+  const deadlineToday = useTaskDeadlineDate();
 
   const { getWorkspaceById } = useWorkspaces();
 
@@ -160,12 +162,14 @@ export default function DashboardOverview({
 
         <TeacherDashboard
           dashboard={dashboard}
+          deadlineToday={deadlineToday}
         />
       ) : (
         /* Student dashboard */
 
         <StudentDashboard
           dashboard={dashboard}
+          deadlineToday={deadlineToday}
         />
       )}
     </PageContainer>

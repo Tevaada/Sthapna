@@ -13,6 +13,16 @@ import Button from "@/components/ui/Button";
 import {
   TASK_PRIORITY_OPTIONS,
 } from "../constants/taskConstants";
+import { TASK_DEADLINE } from "../utils/taskDeadline";
+
+const deadlineOptions = [
+  { value: "all", label: "All Deadlines" },
+  { value: TASK_DEADLINE.OVERDUE, label: "Overdue" },
+  { value: TASK_DEADLINE.DUE_TODAY, label: "Due Today" },
+  { value: TASK_DEADLINE.DUE_SOON, label: "Due Soon" },
+  { value: TASK_DEADLINE.UPCOMING, label: "Upcoming" },
+  { value: TASK_DEADLINE.NO_DEADLINE, label: "No Deadline" },
+];
 
 const fieldClassName =
   "h-10 w-full min-w-0 rounded-lg border border-border bg-surface px-3 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -21,6 +31,7 @@ export default function TaskToolbar({
   search,
   projectFilter,
   priorityFilter,
+  deadlineFilter,
   view,
   projects,
   totalCount,
@@ -28,20 +39,22 @@ export default function TaskToolbar({
   onSearchChange,
   onProjectChange,
   onPriorityChange,
+  onDeadlineChange,
   onViewChange,
   onClearFilters,
 }) {
   const hasFilters =
     search.trim() !== "" ||
     projectFilter !== "all" ||
-    priorityFilter !== "all";
+    priorityFilter !== "all" ||
+    deadlineFilter !== "all";
 
   return (
     <section
       aria-label="Task search and filters"
-      className="min-w-0 space-y-3"
+      className="@container min-w-0 space-y-3"
     >
-      <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center">
+      <div className="flex min-w-0 flex-col gap-3 @min-[1000px]:flex-row @min-[1000px]:items-center">
 
         {/* Search tasks */}
 
@@ -64,9 +77,9 @@ export default function TaskToolbar({
           />
         </div>
 
-        {/* Project and priority filters */}
+        {/* Project, priority and deadline filters */}
 
-        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 @min-[480px]:grid-cols-3">
 
           <select
             aria-label="Filter by project"
@@ -74,7 +87,7 @@ export default function TaskToolbar({
             onChange={(event) =>
               onProjectChange(event.target.value)
             }
-            className={`${fieldClassName} xl:w-48`}
+            className={`${fieldClassName} @min-[1000px]:w-48`}
           >
             <option value="all">
               All projects
@@ -96,7 +109,7 @@ export default function TaskToolbar({
             onChange={(event) =>
               onPriorityChange(event.target.value)
             }
-            className={`${fieldClassName} xl:w-36`}
+            className={`${fieldClassName} @min-[1000px]:w-48`}
           >
             <option value="all">
               All priorities
@@ -107,6 +120,19 @@ export default function TaskToolbar({
                 key={option.value}
                 value={option.value}
               >
+                {option.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by deadline"
+            value={deadlineFilter}
+            onChange={(event) => onDeadlineChange(event.target.value)}
+            className={`${fieldClassName} @min-[1000px]:w-48`}
+          >
+            {deadlineOptions.map((option) => (
+              <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}

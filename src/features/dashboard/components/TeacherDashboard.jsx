@@ -7,6 +7,7 @@ import DashboardQuickActions from "./DashboardQuickActions";
 
 export default function TeacherDashboard({
   dashboard,
+  deadlineToday,
 }) {
   return (
     <>
@@ -38,6 +39,8 @@ export default function TeacherDashboard({
       <DashboardTasks
         workspaceId={dashboard.workspaceId}
         summary={dashboard.taskSummary}
+        tasks={dashboard.tasks}
+        deadlineToday={deadlineToday}
         isManager
       />
 
@@ -54,6 +57,7 @@ export default function TeacherDashboard({
         <DashboardDeadlines
           workspaceId={dashboard.workspaceId}
           tasks={dashboard.tasks}
+          deadlineToday={deadlineToday}
           projects={dashboard.projects}
           isManager
         />

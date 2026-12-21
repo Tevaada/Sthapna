@@ -24,6 +24,7 @@ import {
 import { formatTaskDate } from "../utils/taskFormatting";
 
 import TaskAssignees from "./TaskAssignees";
+import TaskDeadlineBadge from "./TaskDeadlineBadge";
 import TaskStatusSelect from "./TaskStatusSelect";
 
 // ==========================================
@@ -56,6 +57,7 @@ function DateInformation({
 export default function TaskDetailsModal({
   open,
   task,
+  deadlineToday,
   isLoading = false,
   error = "",
   isManager = false,
@@ -214,6 +216,7 @@ export default function TaskDetailsModal({
               >
                 {task.priority} Priority
               </Badge>
+              <TaskDeadlineBadge task={task} today={deadlineToday} />
             </div>
           </div>
 

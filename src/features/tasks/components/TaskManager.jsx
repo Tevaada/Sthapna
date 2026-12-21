@@ -38,6 +38,7 @@ import {
   getTaskEditVersion,
   taskMutationError,
 } from "../utils/taskMutationError";
+import { getTaskDeadlineInfo } from "../utils/taskDeadline";
 
 import TaskStatistics from "./TaskStatistics";
 import TaskToolbar from "./TaskToolbar";
@@ -46,6 +47,7 @@ import TaskList from "./TaskList";
 import TaskDetailsModal from "./TaskDetailsModal";
 import TaskForm from "./TaskForm";
 import TaskMembersModal from "./TaskMembersModal";
+import useTaskDeadlineDate from "../hooks/useTaskDeadlineDate";
 
 // ==========================================
 // TASK DATA NOTICE
@@ -150,8 +152,11 @@ function ScopedTaskManager() {
   const [priorityFilter, setPriorityFilter] =
     useState("all");
 
-  const [view, setView] = useState("board");
+  const [deadlineFilter, setDeadlineFilter] =
+    useState("all");
 
+  const [view, setView] = useState("board");
+  const deadlineToday = useTaskDeadlineDate();
   // ==========================================
   // DIALOG AND MUTATION STATE
   // ==========================================
@@ -315,11 +320,18 @@ function ScopedTaskManager() {
         }
       } else {
         returnFocusRef.current = null;
+
+        // A deadline mutation can remove the original trigger from the view.
+        if (deadlineFilter !== "all") {
+          managerRef.current
+            ?.querySelector('select[aria-label="Filter by deadline"]')
+            ?.focus({ preventScroll: true });
+        }
       }
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [dialog, dataPending, isProcessing, tasks]);
+  }, [dialog, dataPending, isProcessing, tasks, deadlineFilter]);
 
   // A status update may move a card or replace the details selector.
   useEffect(() => {
@@ -350,6 +362,12 @@ function ScopedTaskManager() {
 
       if (!target) {
         statusFocusRef.current = null;
+
+        if (!inDetails && deadlineFilter !== "all") {
+          managerRef.current
+            ?.querySelector('select[aria-label="Filter by deadline"]')
+            ?.focus({ preventScroll: true });
+        }
         return;
       }
 
@@ -358,7 +376,7 @@ function ScopedTaskManager() {
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [dialog, dataPending, isProcessing, tasks]);
+  }, [dialog, dataPending, isProcessing, tasks, deadlineFilter]);
 
   useEffect(() => {
     const releaseFocus = (event) => {
@@ -1033,10 +1051,15 @@ function ScopedTaskManager() {
       priorityFilter === "all" ||
       task.priority === priorityFilter;
 
+    const matchesDeadline =
+      deadlineFilter === "all" ||
+      getTaskDeadlineInfo(task, deadlineToday).state === deadlineFilter;
+
     return (
       matchesSearch &&
       matchesProject &&
-      matchesPriority
+      matchesPriority &&
+      matchesDeadline
     );
   });
 
@@ -1049,6 +1072,7 @@ function ScopedTaskManager() {
     setSearch("");
     setProjectFilter("all");
     setPriorityFilter("all");
+    setDeadlineFilter("all");
   }
 
   // ==========================================
@@ -1180,7 +1204,7 @@ function ScopedTaskManager() {
         <>
           {/* Task statistics */}
 
-          <TaskStatistics tasks={tasks} />
+          <TaskStatistics tasks={tasks} deadlineToday={deadlineToday} />
 
           {/* Search and filters */}
 
@@ -1188,6 +1212,7 @@ function ScopedTaskManager() {
             search={search}
             projectFilter={activeProjectFilter}
             priorityFilter={priorityFilter}
+            deadlineFilter={deadlineFilter}
             view={view}
             projects={filterProjects}
             totalCount={tasks.length}
@@ -1195,6 +1220,7 @@ function ScopedTaskManager() {
             onSearchChange={setSearch}
             onProjectChange={setProjectFilter}
             onPriorityChange={setPriorityFilter}
+            onDeadlineChange={setDeadlineFilter}
             onViewChange={setView}
             onClearFilters={clearFilters}
           />
@@ -1271,6 +1297,7 @@ function ScopedTaskManager() {
 
             <TaskBoard
               tasks={filteredTasks}
+              deadlineToday={deadlineToday}
               isManager={isManager}
               actionsDisabled={!canManage}
               statusDisabled={!canChangeStatus}
@@ -1287,6 +1314,7 @@ function ScopedTaskManager() {
 
             <TaskList
               tasks={filteredTasks}
+              deadlineToday={deadlineToday}
               isManager={isManager}
               actionsDisabled={!canManage}
               statusDisabled={!canChangeStatus}
@@ -1306,6 +1334,7 @@ function ScopedTaskManager() {
       <TaskDetailsModal
         open={dialog === "details"}
         task={selectedTask}
+        deadlineToday={deadlineToday}
         isLoading={isLoading}
         error={error}
         isManager={isManager}

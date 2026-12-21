@@ -21,6 +21,7 @@ function groupTasksByStatus(tasks) {
 
 export default function TaskBoard({
   tasks = [],
+  deadlineToday,
   isManager = false,
   actionsDisabled = false,
   statusDisabled = false,
@@ -40,6 +41,7 @@ export default function TaskBoard({
     >
       {TASK_STATUS_OPTIONS.map((option) => (
         <TaskColumn
+          deadlineToday={deadlineToday}
           key={option.value}
           status={option.value}
           title={option.label}

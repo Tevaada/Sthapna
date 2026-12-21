@@ -9,94 +9,16 @@ import {
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 
-function getToday() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Phnom_Penh",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date());
-
-  const getPart = (type) =>
-    parts.find((part) => part.type === type)?.value;
-
-  return `${getPart("year")}-${getPart("month")}-${getPart("day")}`;
-}
-
-function getDeadlineInformation(dueDate, today) {
-  const difference = Math.round(
-    (
-      Date.parse(`${dueDate}T00:00:00Z`) -
-      Date.parse(`${today}T00:00:00Z`)
-    ) / 86400000
-  );
-
-  if (difference < 0) {
-    const days = Math.abs(difference);
-
-    return {
-      label: `${days} ${days === 1 ? "day" : "days"} overdue`,
-      variant: "danger",
-    };
-  }
-
-  if (difference === 0) {
-    return {
-      label: "Due today",
-      variant: "danger",
-    };
-  }
-
-  if (difference === 1) {
-    return {
-      label: "Due tomorrow",
-      variant: "warning",
-    };
-  }
-
-  if (difference <= 3) {
-    return {
-      label: `Due in ${difference} days`,
-      variant: "warning",
-    };
-  }
-
-  return {
-    label: `Due in ${difference} days`,
-    variant: "outline",
-  };
-}
-
-function formatDueDate(value) {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: "UTC",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(new Date(`${value}T00:00:00Z`));
-}
-
-function isValidDueDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    return false;
-  }
-
-  const date = new Date(`${value}T00:00:00Z`);
-
-  return !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value;
-}
+import TaskDeadlineBadge from "@/features/tasks/components/TaskDeadlineBadge";
+import { TASK_STATUS } from "@/features/tasks/constants/taskConstants";
+import { formatTaskDate } from "@/features/tasks/utils/taskFormatting";
+import { isValidTaskDate } from "@/features/tasks/utils/taskValidation";
 
 function DeadlineItem({
   task,
   projectName,
   today,
 }) {
-  const deadline = getDeadlineInformation(
-    task.dueDate,
-    today
-  );
-
   return (
     <li
       className="
@@ -131,13 +53,15 @@ function DeadlineItem({
           dateTime={task.dueDate}
           className="mt-2 block text-xs text-muted"
         >
-          {formatDueDate(task.dueDate)}
+          {formatTaskDate(task.dueDate)}
         </time>
 
         <div className="mt-2 flex flex-wrap gap-2">
-          <Badge variant={deadline.variant}>
-            {deadline.label}
-          </Badge>
+          <TaskDeadlineBadge
+            task={task}
+            today={today}
+            className="max-w-full whitespace-normal"
+          />
 
           <Badge
             variant={
@@ -160,15 +84,14 @@ export default function DashboardDeadlines({
   workspaceId,
   tasks = [],
   projects = [],
+  deadlineToday,
   isManager = false,
 }) {
-  const today = getToday();
-
   const deadlines = tasks
     .filter(
       (task) =>
-        task.status !== "Completed" &&
-        isValidDueDate(task.dueDate)
+        task.status !== TASK_STATUS.COMPLETED &&
+        isValidTaskDate(task.dueDate)
     )
     .sort((first, second) =>
       first.dueDate.localeCompare(second.dueDate)
@@ -245,7 +168,7 @@ export default function DashboardDeadlines({
               <DeadlineItem
                 key={task.id}
                 task={task}
-                today={today}
+                today={deadlineToday}
                 projectName={
                   projectNames.get(task.projectId) ??
                   "Unknown project"

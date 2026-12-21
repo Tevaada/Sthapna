@@ -17,6 +17,7 @@ import { formatTaskDate } from "../utils/taskFormatting";
 import TaskAssignees from "./TaskAssignees";
 import TaskStatusSelect from "./TaskStatusSelect";
 import TaskActions from "./TaskActions";
+import TaskDeadlineBadge from "./TaskDeadlineBadge";
 
 const columns = [
   "Task name",
@@ -132,18 +133,29 @@ function TaskStatus({
 // TASK DUE DATE
 // ==========================================
 
-function TaskDueDate({ task }) {
+function TaskDueDate({
+  task,
+  deadlineToday,
+}) {
   return (
-    <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
-      <CalendarDays
-        size={15}
-        className="shrink-0"
-        aria-hidden="true"
-      />
+    <div className="min-w-0 space-y-1.5">
+      <div className="flex min-w-0 items-center gap-1.5 text-xs text-muted">
+        <CalendarDays
+          size={15}
+          className="shrink-0"
+          aria-hidden="true"
+        />
 
-      <span>
-        {formatTaskDate(task.dueDate)}
-      </span>
+        <span>
+          {formatTaskDate(task.dueDate)}
+        </span>
+      </div>
+
+      <TaskDeadlineBadge
+        task={task}
+        today={deadlineToday}
+        className="max-w-full whitespace-normal"
+      />
     </div>
   );
 }
@@ -154,6 +166,7 @@ function TaskDueDate({ task }) {
 
 function TaskTableRow({
   task,
+  deadlineToday,
   isManager,
   actionsDisabled,
   statusDisabled,
@@ -188,7 +201,7 @@ function TaskTableRow({
       </td>
 
       <td className={cellClassName}>
-        <TaskDueDate task={task} />
+        <TaskDueDate task={task} deadlineToday={deadlineToday} />
       </td>
 
       <td className={cellClassName}>
@@ -220,6 +233,7 @@ function TaskTableRow({
 
 function MobileTaskRow({
   task,
+  deadlineToday,
   isManager,
   actionsDisabled,
   statusDisabled,
@@ -264,7 +278,7 @@ function MobileTaskRow({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TaskDueDate task={task} />
+        <TaskDueDate task={task} deadlineToday={deadlineToday} />
 
         <TaskAssignees
           assignees={task.assignees}
@@ -280,6 +294,7 @@ function MobileTaskRow({
 
 export default function TaskList({
   tasks = [],
+  deadlineToday,
   isManager = false,
   actionsDisabled = false,
   statusDisabled = false,
@@ -295,6 +310,7 @@ export default function TaskList({
     : "My Tasks";
 
   const rowProps = {
+    deadlineToday,
     isManager,
     actionsDisabled,
     statusDisabled,

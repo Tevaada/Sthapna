@@ -14,6 +14,7 @@ export default function TaskColumn({
   status,
   title,
   tasks = [],
+  deadlineToday,
   isManager = false,
   actionsDisabled = false,
   statusDisabled = false,
@@ -75,6 +76,7 @@ export default function TaskColumn({
         ) : (
           tasks.map((task) => (
             <TaskCard
+              deadlineToday={deadlineToday}
               key={task.id}
               task={task}
               isManager={isManager}

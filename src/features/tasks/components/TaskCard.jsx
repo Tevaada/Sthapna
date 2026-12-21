@@ -16,9 +16,11 @@ import { formatTaskDate } from "../utils/taskFormatting";
 import TaskAssignees from "./TaskAssignees";
 import TaskStatusSelect from "./TaskStatusSelect";
 import TaskActions from "./TaskActions";
+import TaskDeadlineBadge from "./TaskDeadlineBadge";
 
 export default function TaskCard({
   task,
+  deadlineToday,
   isManager = false,
   actionsDisabled = false,
   statusDisabled = false,
@@ -126,6 +128,11 @@ export default function TaskCard({
           >
             {task.priority}
           </Badge>
+
+          <TaskDeadlineBadge
+            task={task}
+            today={deadlineToday}
+          />
         </div>
 
         {/* Task footer */}
