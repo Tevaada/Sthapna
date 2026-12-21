@@ -33,6 +33,7 @@ const statusDotStyles = {
 
 export default function TaskStatusSelect({
   status = TASK_STATUS.PENDING,
+  taskId,
   onChange,
   disabled = false,
   isProcessing = false,
@@ -60,7 +61,7 @@ export default function TaskStatusSelect({
       return;
     }
 
-    onChange(nextStatus);
+    onChange(nextStatus, event.currentTarget);
   }
 
   return (
@@ -97,6 +98,7 @@ export default function TaskStatusSelect({
 
         <select
           id={selectId}
+          data-task-status-focus={taskId}
           value={status}
           onChange={handleChange}
           disabled={isDisabled}

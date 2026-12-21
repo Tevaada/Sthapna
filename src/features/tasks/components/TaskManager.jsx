@@ -172,6 +172,7 @@ function ScopedTaskManager() {
   const toastIdsRef = useRef([]);
   const managerRef = useRef(null);
   const returnFocusRef = useRef(null);
+  const statusFocusRef = useRef(null);
 
   useLayoutEffect(() => {
     lifetimeRef.current = {};
@@ -320,11 +321,54 @@ function ScopedTaskManager() {
     return () => cancelAnimationFrame(frame);
   }, [dialog, dataPending, isProcessing, tasks]);
 
+  // A status update may move a card or replace the details selector.
   useEffect(() => {
-    if (dialog) return;
+    const pending = statusFocusRef.current;
+    if (!pending || dataPending || isProcessing) return;
+    if (pending.dialog !== dialog) {
+      statusFocusRef.current = null;
+      return;
+    }
 
-    const releaseFocus = () => {
-      returnFocusRef.current = null;
+    const frame = requestAnimationFrame(() => {
+      if (statusFocusRef.current !== pending) return;
+      const active = document.activeElement;
+      const inDetails = dialog === "details";
+      if ((active !== document.body && active !== pending.element &&
+          active?.getClientRects().length && !inDetails) ||
+          (!inDetails && document.querySelector("dialog[open]"))) {
+        statusFocusRef.current = null;
+        return;
+      }
+
+      const selectors = managerRef.current?.querySelectorAll("select[data-task-status-focus]") ?? [];
+      const target = Array.from(selectors).find((element) =>
+        element.dataset.taskStatusFocus === pending.taskId &&
+        Boolean(element.closest("dialog[open]")) === inDetails &&
+        !element.disabled && element.getClientRects().length > 0
+      );
+
+      if (!target) {
+        statusFocusRef.current = null;
+        return;
+      }
+
+      statusFocusRef.current = { ...pending, element: target };
+      if (active !== target) target.focus({ preventScroll: true });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [dialog, dataPending, isProcessing, tasks]);
+
+  useEffect(() => {
+    const releaseFocus = (event) => {
+      const pending = statusFocusRef.current;
+      // Enter can confirm a native select choice after the change event begins.
+      const confirmingSelection = pending && processingRef.current &&
+        event.type === "keydown" && event.key === "Enter" &&
+        (event.target === document.body || event.target === pending.element);
+      if (!confirmingSelection) statusFocusRef.current = null;
+      if (!dialog) returnFocusRef.current = null;
     };
 
     document.addEventListener(
@@ -659,7 +703,8 @@ function ScopedTaskManager() {
 
   async function handleStatusChange(
     taskId,
-    status
+    status,
+    trigger
   ) {
     if (
       !canChangeStatus ||
@@ -681,6 +726,11 @@ function ScopedTaskManager() {
 
     if (!task || task.status === status) {
       return;
+    }
+
+    if (trigger && (document.activeElement === trigger || document.activeElement === document.body)) {
+      statusFocusRef.current = { taskId, dialog, element: trigger };
+      if (!dialog) returnFocusRef.current = null;
     }
 
     const lifetime = lifetimeRef.current;

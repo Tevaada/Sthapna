@@ -125,7 +125,7 @@ function calculateTaskSummary(tasks) {
   const completionRate =
     tasks.length > 0
       ? Math.floor(
-          (completed / tasks.length) * 100
+          (completed * 100) / tasks.length
         )
       : 0;
 

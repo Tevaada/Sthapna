@@ -104,12 +104,13 @@ function TaskStatus({
   if (typeof onStatusChange === "function") {
     return (
       <TaskStatusSelect
+        taskId={task.id}
         status={task.status}
         label={`Status for ${task.title}`}
         disabled={statusDisabled}
         isProcessing={processingTaskId === task.id}
-        onChange={(status) =>
-          onStatusChange(task.id, status)
+        onChange={(status, trigger) =>
+          onStatusChange(task.id, status, trigger)
         }
       />
     );

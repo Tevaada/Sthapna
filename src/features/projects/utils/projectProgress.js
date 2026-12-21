@@ -32,7 +32,7 @@ export function calculateProjectProgress(
 
   const progress =
     total > 0
-      ? Math.floor((completed / total) * 100)
+      ? Math.floor((completed * 100) / total)
       : 0;
 
   return {

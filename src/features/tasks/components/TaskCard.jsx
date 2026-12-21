@@ -98,12 +98,13 @@ export default function TaskCard({
         <div className="flex flex-wrap items-center gap-2">
           {typeof onStatusChange === "function" ? (
             <TaskStatusSelect
+              taskId={task.id}
               status={task.status}
               label={`Status for ${task.title}`}
               disabled={statusDisabled}
               isProcessing={processingTaskId === task.id}
-              onChange={(status) =>
-                onStatusChange(task.id, status)
+              onChange={(status, trigger) =>
+                onStatusChange(task.id, status, trigger)
               }
             />
           ) : (
