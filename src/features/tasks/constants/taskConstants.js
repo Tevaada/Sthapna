@@ -83,3 +83,23 @@ export const TASK_PRIORITY_CONFIG = Object.freeze({
     variant: "danger",
   },
 });
+
+export const TASK_SORT = Object.freeze({
+  DEFAULT: "default",
+  NEWEST: "newest",
+  OLDEST: "oldest",
+  DUE_DATE: "due_date",
+  PRIORITY: "priority",
+  TITLE_ASC: "title_asc",
+  TITLE_DESC: "title_desc",
+});
+
+export const TASK_SORT_OPTIONS = [
+  { label: "Default order", value: TASK_SORT.DEFAULT },
+  { label: "Newest first", value: TASK_SORT.NEWEST },
+  { label: "Oldest first", value: TASK_SORT.OLDEST },
+  { label: "Due date", value: TASK_SORT.DUE_DATE },
+  { label: "Priority", value: TASK_SORT.PRIORITY },
+  { label: "Task name (A–Z)", value: TASK_SORT.TITLE_ASC },
+  { label: "Task name (Z–A)", value: TASK_SORT.TITLE_DESC },
+];

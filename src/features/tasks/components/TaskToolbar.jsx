@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -6,13 +5,17 @@ import {
   Columns3,
   List,
   X,
+  ArrowDownUp,
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
 
 import {
   TASK_PRIORITY_OPTIONS,
+  TASK_SORT,
+  TASK_SORT_OPTIONS,
 } from "../constants/taskConstants";
+
 import { TASK_DEADLINE } from "../utils/taskDeadline";
 
 const deadlineOptions = [
@@ -32,6 +35,7 @@ export default function TaskToolbar({
   projectFilter,
   priorityFilter,
   deadlineFilter,
+  sortBy = TASK_SORT.DEFAULT,
   view,
   projects,
   totalCount,
@@ -40,6 +44,7 @@ export default function TaskToolbar({
   onProjectChange,
   onPriorityChange,
   onDeadlineChange,
+  onSortChange,
   onViewChange,
   onClearFilters,
 }) {
@@ -49,12 +54,17 @@ export default function TaskToolbar({
     priorityFilter !== "all" ||
     deadlineFilter !== "all";
 
+  const hasSorting =
+    sortBy !== TASK_SORT.DEFAULT;
+
   return (
     <section
       aria-label="Task search and filters"
       className="@container min-w-0 space-y-3"
     >
-      <div className="flex min-w-0 flex-col gap-3 @min-[1000px]:flex-row @min-[1000px]:items-center">
+      {/* Search and view controls */}
+
+      <div className="flex min-w-0 flex-col gap-3 @min-[600px]:flex-row @min-[600px]:items-center">
 
         {/* Search tasks */}
 
@@ -75,68 +85,6 @@ export default function TaskToolbar({
             }
             className={`${fieldClassName} pl-10`}
           />
-        </div>
-
-        {/* Project, priority and deadline filters */}
-
-        <div className="grid min-w-0 grid-cols-1 gap-3 @min-[480px]:grid-cols-3">
-
-          <select
-            aria-label="Filter by project"
-            value={projectFilter}
-            onChange={(event) =>
-              onProjectChange(event.target.value)
-            }
-            className={`${fieldClassName} @min-[1000px]:w-48`}
-          >
-            <option value="all">
-              All projects
-            </option>
-
-            {projects.map((project) => (
-              <option
-                key={project.id}
-                value={project.id}
-              >
-                {project.name}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by priority"
-            value={priorityFilter}
-            onChange={(event) =>
-              onPriorityChange(event.target.value)
-            }
-            className={`${fieldClassName} @min-[1000px]:w-48`}
-          >
-            <option value="all">
-              All priorities
-            </option>
-
-            {TASK_PRIORITY_OPTIONS.map((option) => (
-              <option
-                key={option.value}
-                value={option.value}
-              >
-                {option.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            aria-label="Filter by deadline"
-            value={deadlineFilter}
-            onChange={(event) => onDeadlineChange(event.target.value)}
-            className={`${fieldClassName} @min-[1000px]:w-48`}
-          >
-            {deadlineOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
         </div>
 
         {/* View controls */}
@@ -184,6 +132,108 @@ export default function TaskToolbar({
         </div>
       </div>
 
+      {/* Filters and sorting */}
+
+      <div className="grid min-w-0 grid-cols-1 gap-3 @min-[420px]:grid-cols-2 @min-[800px]:grid-cols-4">
+
+        {/* Project filter */}
+
+        <select
+          aria-label="Filter by project"
+          value={projectFilter}
+          onChange={(event) =>
+            onProjectChange(event.target.value)
+          }
+          className={fieldClassName}
+        >
+          <option value="all">
+            All projects
+          </option>
+
+          {projects.map((project) => (
+            <option
+              key={project.id}
+              value={project.id}
+            >
+              {project.name}
+            </option>
+          ))}
+        </select>
+
+        {/* Priority filter */}
+
+        <select
+          aria-label="Filter by priority"
+          value={priorityFilter}
+          onChange={(event) =>
+            onPriorityChange(event.target.value)
+          }
+          className={fieldClassName}
+        >
+          <option value="all">
+            All priorities
+          </option>
+
+          {TASK_PRIORITY_OPTIONS.map((option) => (
+            <option
+              key={option.value}
+              value={option.value}
+            >
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        {/* Deadline filter */}
+
+        <select
+          aria-label="Filter by deadline"
+          value={deadlineFilter}
+          onChange={(event) =>
+            onDeadlineChange(event.target.value)
+          }
+          className={fieldClassName}
+        >
+          {deadlineOptions.map((option) => (
+            <option
+              key={option.value}
+              value={option.value}
+            >
+              {option.label}
+            </option>
+          ))}
+        </select>
+
+        {/* Task sorting */}
+
+        <div className="relative min-w-0">
+          <ArrowDownUp
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+          />
+
+          <select
+            aria-label="Sort tasks"
+            value={sortBy}
+            disabled={!onSortChange}
+            onChange={(event) =>
+              onSortChange?.(event.target.value)
+            }
+            className={`${fieldClassName} pl-9 disabled:cursor-not-allowed disabled:opacity-60`}
+          >
+            {TASK_SORT_OPTIONS.map((option) => (
+              <option
+                key={option.value}
+                value={option.value}
+              >
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       {/* Filter results */}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -194,7 +244,7 @@ export default function TaskToolbar({
           Showing {filteredCount} of {totalCount} tasks
         </p>
 
-        {hasFilters && (
+        {(hasFilters || hasSorting) && (
           <Button
             variant="ghost"
             size="sm"

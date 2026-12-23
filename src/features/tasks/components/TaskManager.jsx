@@ -33,6 +33,8 @@ import {
 } from "@/features/projects/context/ProjectProvider";
 
 import { useTasks } from "../context/TaskProvider";
+import { TASK_SORT } from "../constants/taskConstants";
+import { sortTasks } from "../utils/taskSorting";
 
 import {
   getTaskEditVersion,
@@ -154,6 +156,8 @@ function ScopedTaskManager() {
 
   const [deadlineFilter, setDeadlineFilter] =
     useState("all");
+
+  const [sortBy, setSortBy] = useState(TASK_SORT.DEFAULT);
 
   const [view, setView] = useState("board");
   const deadlineToday = useTaskDeadlineDate();
@@ -1062,6 +1066,7 @@ function ScopedTaskManager() {
       matchesDeadline
     );
   });
+  const sortedTasks = sortTasks(filteredTasks, sortBy);
 
   function retryTaskData() {
     void refreshTasks();
@@ -1073,6 +1078,7 @@ function ScopedTaskManager() {
     setProjectFilter("all");
     setPriorityFilter("all");
     setDeadlineFilter("all");
+    setSortBy(TASK_SORT.DEFAULT);
   }
 
   // ==========================================
@@ -1213,6 +1219,7 @@ function ScopedTaskManager() {
             projectFilter={activeProjectFilter}
             priorityFilter={priorityFilter}
             deadlineFilter={deadlineFilter}
+            sortBy={sortBy}
             view={view}
             projects={filterProjects}
             totalCount={tasks.length}
@@ -1221,6 +1228,7 @@ function ScopedTaskManager() {
             onProjectChange={setProjectFilter}
             onPriorityChange={setPriorityFilter}
             onDeadlineChange={setDeadlineFilter}
+            onSortChange={setSortBy}
             onViewChange={setView}
             onClearFilters={clearFilters}
           />
@@ -1296,7 +1304,7 @@ function ScopedTaskManager() {
             /* Kanban Board */
 
             <TaskBoard
-              tasks={filteredTasks}
+              tasks={sortedTasks}
               deadlineToday={deadlineToday}
               isManager={isManager}
               actionsDisabled={!canManage}
@@ -1313,7 +1321,7 @@ function ScopedTaskManager() {
             /* Task List */
 
             <TaskList
-              tasks={filteredTasks}
+              tasks={sortedTasks}
               deadlineToday={deadlineToday}
               isManager={isManager}
               actionsDisabled={!canManage}

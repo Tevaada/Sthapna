@@ -6,7 +6,7 @@ import {
 
 import {
   validateTaskData,
-  isValidTaskDate,
+  isValidTaskTimestamp,
 } from "../utils/taskValidation";
 
 import {
@@ -34,15 +34,6 @@ function isNonEmptyString(value) {
   return (
     typeof value === "string" &&
     value.trim().length > 0
-  );
-}
-
-function isValidTimestamp(value) {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    isValidTaskDate(value.slice(0, 10)) &&
-    Number.isFinite(Date.parse(value))
   );
 }
 
@@ -94,8 +85,8 @@ function isValidTaskRecord(task) {
   }
 
   if (
-    !isValidTimestamp(task.createdAt) ||
-    !isValidTimestamp(task.updatedAt)
+    !isValidTaskTimestamp(task.createdAt) ||
+    !isValidTaskTimestamp(task.updatedAt)
   ) {
     return false;
   }
@@ -124,7 +115,7 @@ function isValidAssignmentRecord(assignment) {
     isNonEmptyString(assignment.taskId) &&
     isNonEmptyString(assignment.userId) &&
     isNonEmptyString(assignment.assignedBy) &&
-    isValidTimestamp(assignment.assignedAt)
+    isValidTaskTimestamp(assignment.assignedAt)
   );
 }
 
