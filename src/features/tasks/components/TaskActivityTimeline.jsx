@@ -17,6 +17,7 @@ import {
   UserPlus,
   UserMinus,
   Send,
+  ClipboardCheck,
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
@@ -42,6 +43,7 @@ const ACTIVITY_ICONS = {
   [TASK_ACTIVITY_TYPE.ASSIGNEE_ADDED]: UserPlus,
   [TASK_ACTIVITY_TYPE.ASSIGNEE_REMOVED]: UserMinus,
   [TASK_ACTIVITY_TYPE.SUBMISSION_CREATED]: Send,
+  [TASK_ACTIVITY_TYPE.SUBMISSION_REVIEWED]: ClipboardCheck,
 };
 
 const FIELD_LABELS = {

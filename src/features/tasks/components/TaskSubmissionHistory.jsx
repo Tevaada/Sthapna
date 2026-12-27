@@ -7,7 +7,10 @@ import {
   FileText,
   ExternalLink,
   Paperclip,
+  ClipboardCheck,
 } from "lucide-react";
+
+import TaskReviewFeedback from "./TaskReviewFeedback";
 
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
@@ -41,6 +44,8 @@ function formatTimestamp(value) {
 function SubmissionItem({
   submission,
   onDownload,
+  onStartReview,
+  activeReviewId,
   disabled,
 }) {
   const [downloadingId, setDownloadingId] =
@@ -247,6 +252,23 @@ function SubmissionItem({
         </div>
       )}
 
+      {submission.review && <TaskReviewFeedback review={submission.review} />}
+
+      {submission.canReview && !submission.review && (
+        <div className="flex justify-end border-t border-border pt-3">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            icon={ClipboardCheck}
+            disabled={disabled || Boolean(activeReviewId)}
+            onClick={() => onStartReview(submission.id)}
+          >
+            {activeReviewId === submission.id ? "Review in Progress" : "Review Submission"}
+          </Button>
+        </div>
+      )}
+
       {error && (
         <p
           role="alert"
@@ -262,6 +284,8 @@ function SubmissionItem({
 export default function TaskSubmissionHistory({
   submissions = [],
   onDownload,
+  onStartReview,
+  activeReviewId = null,
   disabled = false,
 }) {
   const [visibleCount, setVisibleCount] =
@@ -294,6 +318,8 @@ export default function TaskSubmissionHistory({
                 key={submission.id}
                 submission={submission}
                 onDownload={onDownload}
+                onStartReview={onStartReview}
+                activeReviewId={activeReviewId}
                 disabled={disabled}
               />
             ))}

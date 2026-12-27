@@ -16,6 +16,7 @@ import {
 const ACTIVITY_FIELDS = Object.freeze({
   [TASK_ACTIVITY_TYPE.CREATED]: [],
   [TASK_ACTIVITY_TYPE.SUBMISSION_CREATED]: [],
+  [TASK_ACTIVITY_TYPE.SUBMISSION_REVIEWED]: [],
   [TASK_ACTIVITY_TYPE.UPDATED]: [
     "title",
     "description",
@@ -128,7 +129,8 @@ export function isValidTaskActivity(activity) {
 
   if (
     activity.type === TASK_ACTIVITY_TYPE.CREATED ||
-    activity.type === TASK_ACTIVITY_TYPE.SUBMISSION_CREATED
+    activity.type === TASK_ACTIVITY_TYPE.SUBMISSION_CREATED ||
+    activity.type === TASK_ACTIVITY_TYPE.SUBMISSION_REVIEWED
   ) {
     return activity.changes.length === 0;
   }

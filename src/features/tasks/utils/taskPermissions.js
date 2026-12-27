@@ -295,3 +295,28 @@ export function canViewTaskSubmission(
     submission.submittedBy === user.id
   );
 }
+
+export function canManageTaskReviews(user, membership, task, project) {
+  return (
+    isTaskInProject(task, project) &&
+    canManageTasks(user, membership, task.workspaceId)
+  );
+}
+
+export function canReviewTaskSubmission(
+  user,
+  membership,
+  task,
+  project,
+  submission,
+  projectMembers = [],
+  taskAssignments = []
+) {
+  return (
+    canManageTaskReviews(user, membership, task, project) &&
+    canViewTaskSubmission(
+      user, membership, task, project, submission, projectMembers, taskAssignments
+    ) &&
+    submission.submittedBy !== user.id
+  );
+}

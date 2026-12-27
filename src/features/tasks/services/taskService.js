@@ -11,9 +11,15 @@ import {
 } from "../constants/taskActivityConstants";
 
 import {
+  canManageTaskReviews,
+  canReviewTaskSubmission,
   canSubmitTask,
   canViewTaskSubmission,
 } from "../utils/taskPermissions";
+
+import { TASK_SUBMISSION_STATUS } from "../constants/taskSubmissionConstants";
+import { validateTaskReviewInput } from "../utils/taskReviewValidation";
+import { createTaskReview, applyTaskReview } from "../utils/taskReview";
 
 import {
   validateTaskSubmissionInput,
@@ -1004,6 +1010,10 @@ export async function deleteTask(
           (submission) =>
             submission.taskId !== taskId
         ),
+
+      taskReviews: taskData.taskReviews.filter(
+        (review) => review.taskId !== taskId
+      ),
     };
 
     save(
@@ -1674,41 +1684,33 @@ function getTaskSubmissionContext(
 // SUBMISSION RESPONSE FORMATTING
 // ==========================================
 
-function formatTaskSubmissions(submissions) {
-  const userIds = [
-    ...new Set(
-      submissions.map(
-        (submission) =>
-          submission.submittedBy
-      )
-    ),
-  ];
+function formatTaskSubmissions(submissions, reviews = []) {
+  const reviewsBySubmissionId = new Map(
+    reviews.map((review) => [review.submissionId, review])
+  );
+  const userIds = new Set();
 
-  const users = getPublicUsersByIds(userIds);
+  for (const submission of submissions) {
+    userIds.add(submission.submittedBy);
+    const review = reviewsBySubmissionId.get(submission.id);
+    if (review) userIds.add(review.reviewedBy);
+  }
 
   const usersById = new Map(
-    users.map((user) => [
-      user.id,
-      user,
-    ])
+    getPublicUsersByIds([...userIds]).map((user) => [user.id, user])
   );
 
-  return submissions.map((submission) => {
-    const submitter = usersById.get(
-      submission.submittedBy
-    );
+  function formatUser(id) {
+    const user = usersById.get(id);
+    return { id, name: user?.fullName ?? "Unknown user", avatar: user?.avatar ?? null };
+  }
 
+  return submissions.map((submission) => {
+    const review = reviewsBySubmissionId.get(submission.id);
     return {
       ...submission,
-
-      submitter: {
-        id: submission.submittedBy,
-        name:
-          submitter?.fullName ??
-          "Unknown user",
-        avatar:
-          submitter?.avatar ?? null,
-      },
+      submitter: formatUser(submission.submittedBy),
+      review: review ? { ...review, reviewer: formatUser(review.reviewedBy) } : null,
     };
   });
 }
@@ -1734,6 +1736,7 @@ export async function getTaskSubmissions(
       options.assertActive?.();
 
       const {
+        workspace,
         membership,
         task,
         project,
@@ -1760,6 +1763,13 @@ export async function getTaskSubmissions(
             )
         );
 
+      const visibleSubmissionIds = new Set(submissions.map(({ id }) => id));
+      const reviews = taskData.taskReviews.filter(
+        (review) => visibleSubmissionIds.has(review.submissionId)
+      );
+      const canReview = workspace.ownerId === user.id &&
+        canManageTaskReviews(user, membership, task, project);
+
       return {
         taskId,
 
@@ -1772,9 +1782,17 @@ export async function getTaskSubmissions(
           taskAssignments
         ),
 
-        submissions: formatTaskSubmissions(
-          sortTaskSubmissions(submissions)
-        ),
+        canReview,
+        submissions: formatTaskSubmissions(sortTaskSubmissions(submissions), reviews)
+          .map((submission) => ({
+            ...submission,
+            canReview: canReview &&
+              submission.status === TASK_SUBMISSION_STATUS.SUBMITTED &&
+              canReviewTaskSubmission(
+                user, membership, task, project, submission,
+                projectData.projectMembers, taskAssignments
+              ),
+          })),
       };
     }
   );
@@ -1983,5 +2001,76 @@ export async function cleanupTaskSubmissionAttachments() {
 
     await deleteStoredTaskAttachments(orphanIds);
     return { removedCount: orphanIds.length };
+  });
+}
+
+export async function reviewTaskSubmission(
+  user,
+  workspaceId,
+  taskId,
+  submissionId,
+  input,
+  options = {}
+) {
+  return performTaskMutation(user, options, (save) => {
+    const { workspace, membership, task, project, taskData, projectData, taskAssignments } =
+      getTaskSubmissionContext(user, workspaceId, taskId);
+
+    if (workspace.ownerId !== user.id || !canManageTaskReviews(user, membership, task, project)) {
+      throw taskMutationError("permission", "You do not have permission to review submissions.");
+    }
+
+    if (typeof submissionId !== "string" || !submissionId.trim()) {
+      throw taskMutationError("validation", "Invalid submission.");
+    }
+
+    const submission = taskData.taskSubmissions.find(
+      (item) => item.id === submissionId && item.workspaceId === workspaceId &&
+        item.projectId === task.projectId && item.taskId === task.id
+    );
+
+    if (!submission) {
+      throw taskMutationError("missing", "Submission not found.");
+    }
+
+    if (!canReviewTaskSubmission(
+      user, membership, task, project, submission, projectData.projectMembers, taskAssignments
+    )) {
+      throw taskMutationError("permission", "You cannot review this submission.");
+    }
+
+    if (
+      submission.status !== TASK_SUBMISSION_STATUS.SUBMITTED ||
+      taskData.taskReviews.some((review) => review.submissionId === submission.id)
+    ) {
+      throw taskMutationError(
+        "conflict",
+        "This submission has already been reviewed. Refresh the submission history."
+      );
+    }
+
+    const validation = validateTaskReviewInput(input);
+    if (!validation.isValid) {
+      const error = taskMutationError("validation", Object.values(validation.errors)[0]);
+      error.fieldErrors = validation.errors;
+      throw error;
+    }
+
+    const review = createTaskReview({ submission, userId: user.id, values: validation.values });
+    const updatedData = applyTaskReview(taskData, review);
+    const updatedSubmission = updatedData.taskSubmissions.find((item) => item.id === submission.id);
+    const [formattedSubmission] = formatTaskSubmissions([updatedSubmission], [review]);
+    const activity = createTaskActivity({
+      task,
+      actorId: user.id,
+      type: TASK_ACTIVITY_TYPE.SUBMISSION_REVIEWED,
+      createdAt: review.reviewedAt,
+    });
+
+    options.assertActive?.();
+    requireAuthenticatedUser(user);
+    save(appendTaskActivities(updatedData, [activity]));
+
+    return { ...formattedSubmission, canReview: false };
   });
 }

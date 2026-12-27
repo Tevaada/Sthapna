@@ -659,6 +659,10 @@ export async function deleteProject(
           (submission) =>
             !deletedTaskIds.has(submission.taskId)
         ),
+
+      taskReviews: taskData.taskReviews.filter(
+        (review) => !deletedTaskIds.has(review.taskId)
+      ),
     };
 
     if (deletedTaskIds.size > 0) {

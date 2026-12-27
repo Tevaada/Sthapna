@@ -49,6 +49,10 @@ export function removeWorkspaceTasks(workspaceId) {
       (submission) =>
         !taskIds.has(submission.taskId)
     ),
+
+    taskReviews: data.taskReviews.filter(
+      (review) => !taskIds.has(review.taskId)
+    ),
   });
 
   return {

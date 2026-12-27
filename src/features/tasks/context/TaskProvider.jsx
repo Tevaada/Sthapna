@@ -524,6 +524,43 @@ export function TaskProvider({
     [user, workspaceId, requireTaskAccess, waitForLatestLoad]
   );
 
+  const reviewTaskSubmission = useCallback(
+    async (taskId, submissionId, input, options = {}) => {
+      const scope = requireTaskAccess();
+      const assertActive = () => {
+        requireTaskAccess(scope);
+        options.assertActive?.();
+      };
+
+      await waitForLatestLoad(scope);
+      assertActive();
+
+      if (!currentTasksRef.current.some((task) => task.id === taskId)) {
+        throw taskMutationError("permission", "Task access is unavailable.");
+      }
+
+      const result = await taskService.reviewTaskSubmission(
+        user, workspaceId, taskId, submissionId, input, { ...options, assertActive }
+      );
+
+      try {
+        assertActive();
+        await waitForLatestLoad(scope);
+        assertActive();
+        if (!currentTasksRef.current.some((task) => task.id === taskId)) {
+          throw new Error("Task access is unavailable.");
+        }
+        return result;
+      } catch {
+        throw taskMutationError(
+          "committed",
+          "The review was saved, but current task access could not be confirmed."
+        );
+      }
+    },
+    [user, workspaceId, requireTaskAccess, waitForLatestLoad]
+  );
+
   const getTaskSubmissionAttachment = useCallback(
     async (taskId, submissionId, attachmentId, options = {}) => {
       const scope = requireTaskAccess();
@@ -1161,6 +1198,7 @@ export function TaskProvider({
       getTaskActivities,
       getTaskSubmissions,
       submitTask,
+      reviewTaskSubmission,
       getTaskSubmissionAttachment,
       getTaskById,
       getTasksByProjectId,
@@ -1191,6 +1229,7 @@ export function TaskProvider({
       getTaskActivities,
       getTaskSubmissions,
       submitTask,
+      reviewTaskSubmission,
       getTaskSubmissionAttachment,
       getTaskById,
       getTasksByProjectId,

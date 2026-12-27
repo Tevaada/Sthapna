@@ -19,6 +19,8 @@ import { useTasks } from "../context/TaskProvider";
 
 import TaskSubmissionForm from "./TaskSubmissionForm";
 import TaskSubmissionHistory from "./TaskSubmissionHistory";
+import TaskReviewForm from "./TaskReviewForm";
+import { taskMutationError } from "../utils/taskMutationError";
 
 // ==========================================
 // SUBMISSION SECTION CONTENT
@@ -31,12 +33,15 @@ function SubmissionSectionContent({
   disabled,
   getTaskSubmissions,
   submitTask,
+  reviewTaskSubmission,
   getTaskSubmissionAttachment,
 }) {
   const [result, setResult] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
+  const [activeReviewId, setActiveReviewId] = useState(null);
 
   const activeRef = useRef(false);
+  const reviewingRef = useRef(false);
 
   useLayoutEffect(() => {
     activeRef.current = true;
@@ -138,6 +143,22 @@ function SubmissionSectionContent({
   const previouslyAllowed =
     Boolean(result?.data?.canSubmit);
 
+  const selectedSubmission = result?.data?.submissions.find(
+    (submission) => submission.id === activeReviewId
+  );
+  const canReview = isCurrent && !error && Boolean(result.data?.canReview);
+  const canReviewSelected = canReview && Boolean(selectedSubmission?.canReview) &&
+    !selectedSubmission.review;
+  const showReviewForm = Boolean(activeReviewId && selectedSubmission?.canReview) &&
+    (canReviewSelected || loading || Boolean(error));
+
+  useEffect(() => {
+    if (!activeReviewId || !isCurrent || error || canReviewSelected) return;
+
+    const timeoutId = setTimeout(() => setActiveReviewId(null), 0);
+    return () => clearTimeout(timeoutId);
+  }, [activeReviewId, isCurrent, error, canReviewSelected]);
+
   // ========================================
   // SUBMIT WORK
   // ========================================
@@ -163,6 +184,40 @@ function SubmissionSectionContent({
           (count) => count + 1
         );
       }
+    }
+  }
+
+  function handleStartReview(submissionId) {
+    if (disabled || loading || error || !canReview || activeReviewId || reviewingRef.current) return;
+    const submission = submissions.find((item) => item.id === submissionId);
+    if (submission?.canReview && !submission.review) setActiveReviewId(submissionId);
+  }
+
+  function handleCancelReview() {
+    if (!reviewingRef.current) setActiveReviewId(null);
+  }
+
+  function handleRefreshReviews() {
+    setRefreshCount((count) => count + 1);
+  }
+
+  async function handleReview(submissionId, input) {
+    assertActive();
+    if (
+      disabled || loading || error || !canReviewSelected ||
+      submissionId !== activeReviewId || reviewingRef.current
+    ) {
+      throw taskMutationError("permission", "Submission review is unavailable.");
+    }
+
+    reviewingRef.current = true;
+    try {
+      const reviewed = await reviewTaskSubmission(taskId, submissionId, input, { assertActive });
+      if (activeRef.current) setActiveReviewId(null);
+      return reviewed;
+    } finally {
+      reviewingRef.current = false;
+      if (activeRef.current) handleRefreshReviews();
     }
   }
 
@@ -238,6 +293,18 @@ function SubmissionSectionContent({
         />
       )}
 
+      {showReviewForm && (
+        <TaskReviewForm
+          key={activeReviewId}
+          submission={selectedSubmission}
+          onReview={handleReview}
+          onCancel={handleCancelReview}
+          onRefresh={handleRefreshReviews}
+          disabled={disabled || loading || Boolean(error) || !canReviewSelected}
+          refreshDisabled={disabled || loading}
+        />
+      )}
+
       {loading ? (
         <div
           role="status"
@@ -283,6 +350,8 @@ function SubmissionSectionContent({
         <TaskSubmissionHistory
           submissions={submissions}
           onDownload={handleDownload}
+          onStartReview={handleStartReview}
+          activeReviewId={activeReviewId}
           disabled={disabled}
         />
       )}
@@ -305,6 +374,7 @@ export default function TaskSubmissionSection({
     error,
     getTaskSubmissions,
     submitTask,
+    reviewTaskSubmission,
     getTaskSubmissionAttachment,
   } = useTasks();
 
@@ -333,6 +403,7 @@ export default function TaskSubmissionSection({
       disabled={disabled}
       getTaskSubmissions={getTaskSubmissions}
       submitTask={submitTask}
+      reviewTaskSubmission={reviewTaskSubmission}
       getTaskSubmissionAttachment={
         getTaskSubmissionAttachment
       }

@@ -17,13 +17,17 @@ import {
 } from "../utils/taskSubmissionValidation";
 
 import {
+  validateTaskReviews,
+} from "../utils/taskReviewValidation";
+
+import {
   getProjectData,
   withWorkspaceProjectWriteLock,
 } from "@/features/projects/storage/projectStorage";
 
 export const TASK_STORAGE_KEY = "sthapna_task_data";
 
-export const TASK_STORAGE_VERSION = 3;
+export const TASK_STORAGE_VERSION = 4;
 
 // Browser environment validation
 
@@ -134,7 +138,8 @@ export function validateTaskStorage(data) {
     !Array.isArray(data.tasks) ||
     !Array.isArray(data.taskAssignments) ||
     !Array.isArray(data.taskActivities) ||
-    !Array.isArray(data.taskSubmissions)
+    !Array.isArray(data.taskSubmissions) ||
+    !Array.isArray(data.taskReviews)
   ) {
     return false;
   }
@@ -190,6 +195,10 @@ export function validateTaskStorage(data) {
     validateTaskSubmissions(
       data.taskSubmissions,
       data.tasks
+    ) &&
+    validateTaskReviews(
+      data.taskReviews,
+      data.taskSubmissions
     )
   );
 }
@@ -203,10 +212,12 @@ function migrateTaskData(data) {
     );
   }
 
+  // Version 1: Tasks and assignments.
   if (data.version === 1) {
     if (
       Object.hasOwn(data, "taskActivities") ||
-      Object.hasOwn(data, "taskSubmissions")
+      Object.hasOwn(data, "taskSubmissions") ||
+      Object.hasOwn(data, "taskReviews")
     ) {
       throw new Error(
         "Unexpected legacy task data."
@@ -218,11 +229,16 @@ function migrateTaskData(data) {
       version: TASK_STORAGE_VERSION,
       taskActivities: [],
       taskSubmissions: [],
+      taskReviews: [],
     };
   }
 
+  // Version 2: Task activity history.
   if (data.version === 2) {
-    if (Object.hasOwn(data, "taskSubmissions")) {
+    if (
+      Object.hasOwn(data, "taskSubmissions") ||
+      Object.hasOwn(data, "taskReviews")
+    ) {
       throw new Error(
         "Unexpected legacy submission data."
       );
@@ -232,9 +248,26 @@ function migrateTaskData(data) {
       ...data,
       version: TASK_STORAGE_VERSION,
       taskSubmissions: [],
+      taskReviews: [],
     };
   }
 
+  // Version 3: Task submission system.
+  if (data.version === 3) {
+    if (Object.hasOwn(data, "taskReviews")) {
+      throw new Error(
+        "Unexpected legacy review data."
+      );
+    }
+
+    return {
+      ...data,
+      version: TASK_STORAGE_VERSION,
+      taskReviews: [],
+    };
+  }
+
+  // Version 4: Task submission reviews.
   if (data.version === TASK_STORAGE_VERSION) {
     return data;
   }
@@ -305,6 +338,7 @@ function createInitialTaskData() {
     taskAssignments,
     taskActivities: [],
     taskSubmissions: [],
+    taskReviews: [],
   };
 }
 

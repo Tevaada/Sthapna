@@ -1,6 +1,7 @@
 export const TASK_ACTIVITY_TYPE = Object.freeze({
   CREATED: "task.created",
   SUBMISSION_CREATED: "task.submission_created",
+  SUBMISSION_REVIEWED: "task.submission_reviewed",
   UPDATED: "task.updated",
   STATUS_CHANGED: "task.status_changed",
   PRIORITY_CHANGED: "task.priority_changed",
@@ -10,6 +11,11 @@ export const TASK_ACTIVITY_TYPE = Object.freeze({
 });
 
 export const TASK_ACTIVITY_CONFIG = Object.freeze({
+  [TASK_ACTIVITY_TYPE.SUBMISSION_REVIEWED]: {
+    label: "Submission reviewed",
+    variant: "primary",
+  },
+
   [TASK_ACTIVITY_TYPE.SUBMISSION_CREATED]: {
     label: "Work submitted",
     variant: "success",
