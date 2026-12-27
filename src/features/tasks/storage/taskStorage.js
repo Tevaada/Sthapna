@@ -1,4 +1,3 @@
-
 import {
   mockTasks,
   mockTaskAssignments,
@@ -10,13 +9,21 @@ import {
 } from "../utils/taskValidation";
 
 import {
+  validateTaskActivities,
+} from "../utils/taskActivityValidation";
+
+import {
+  validateTaskSubmissions,
+} from "../utils/taskSubmissionValidation";
+
+import {
   getProjectData,
   withWorkspaceProjectWriteLock,
 } from "@/features/projects/storage/projectStorage";
 
 export const TASK_STORAGE_KEY = "sthapna_task_data";
 
-export const TASK_STORAGE_VERSION = 1;
+export const TASK_STORAGE_VERSION = 3;
 
 // Browser environment validation
 
@@ -97,7 +104,6 @@ function isValidTaskRecord(task) {
     return false;
   }
 
-  // Stored records must already be normalized.
   return Object.entries(validation.values).every(
     ([key, value]) => task[key] === value
   );
@@ -126,7 +132,9 @@ export function validateTaskStorage(data) {
     !isObject(data) ||
     data.version !== TASK_STORAGE_VERSION ||
     !Array.isArray(data.tasks) ||
-    !Array.isArray(data.taskAssignments)
+    !Array.isArray(data.taskAssignments) ||
+    !Array.isArray(data.taskActivities) ||
+    !Array.isArray(data.taskSubmissions)
   ) {
     return false;
   }
@@ -174,13 +182,74 @@ export function validateTaskStorage(data) {
     assignmentPairs.add(assignmentKey);
   }
 
-  return true;
+  return (
+    validateTaskActivities(
+      data.taskActivities,
+      data.tasks
+    ) &&
+    validateTaskSubmissions(
+      data.taskSubmissions,
+      data.tasks
+    )
+  );
+}
+
+// Storage migration
+
+function migrateTaskData(data) {
+  if (!isObject(data)) {
+    throw new Error(
+      "Stored task data has an invalid structure."
+    );
+  }
+
+  if (data.version === 1) {
+    if (
+      Object.hasOwn(data, "taskActivities") ||
+      Object.hasOwn(data, "taskSubmissions")
+    ) {
+      throw new Error(
+        "Unexpected legacy task data."
+      );
+    }
+
+    return {
+      ...data,
+      version: TASK_STORAGE_VERSION,
+      taskActivities: [],
+      taskSubmissions: [],
+    };
+  }
+
+  if (data.version === 2) {
+    if (Object.hasOwn(data, "taskSubmissions")) {
+      throw new Error(
+        "Unexpected legacy submission data."
+      );
+    }
+
+    return {
+      ...data,
+      version: TASK_STORAGE_VERSION,
+      taskSubmissions: [],
+    };
+  }
+
+  if (data.version === TASK_STORAGE_VERSION) {
+    return data;
+  }
+
+  throw new Error(
+    "Unsupported task storage version."
+  );
 }
 
 // Initial task data
 
 function createInitialTaskData() {
-  const projectData = getProjectData({ persistInitialData: false });
+  const projectData = getProjectData({
+    persistInitialData: false,
+  });
 
   const projectsById = new Map(
     projectData.projects.map((project) => [
@@ -234,6 +303,8 @@ function createInitialTaskData() {
     version: TASK_STORAGE_VERSION,
     tasks,
     taskAssignments,
+    taskActivities: [],
+    taskSubmissions: [],
   };
 }
 
@@ -262,7 +333,7 @@ export function saveTaskData(data) {
   return data;
 }
 
-// Initialize task storage
+// Read stored task data
 
 function readStoredTaskData() {
   ensureBrowserEnvironment();
@@ -293,33 +364,51 @@ function readStoredTaskData() {
     );
   }
 
-  if (!validateTaskStorage(parsedData)) {
+  const migratedData = migrateTaskData(parsedData);
+
+  if (!validateTaskStorage(migratedData)) {
     throw new Error(
       "Stored task data has an invalid structure."
     );
   }
 
-  return parsedData;
+  return {
+    data: migratedData,
+    needsMigration: parsedData.version !== TASK_STORAGE_VERSION,
+  };
 }
 
-// Initialization writes must share the workspace/project mutation lock.
-// Recheck storage inside the lock so a concurrent writer's data is preserved.
-export async function initializeTaskStorage({ beforeInitialize } = {}) {
-  const data = readStoredTaskData();
-  if (data) return data;
+// Initialize task storage
+
+export function isTaskStorageInitialized() {
+  const stored = window.localStorage.getItem(TASK_STORAGE_KEY);
+  return stored !== null && JSON.parse(stored)?.version === TASK_STORAGE_VERSION;
+}
+
+export async function initializeTaskStorage({
+  beforeInitialize,
+} = {}) {
+  const stored = readStoredTaskData();
+
+  if (stored && !stored.needsMigration) return stored.data;
 
   return withWorkspaceProjectWriteLock(() => {
     beforeInitialize?.();
-    return readStoredTaskData() ?? saveTaskData(createInitialTaskData());
+    const current = readStoredTaskData();
+
+    if (current && !current.needsMigration) return current.data;
+
+    return saveTaskData(current?.data ?? createInitialTaskData());
   });
 }
 
 // Retrieve complete task storage
 
 export function getTaskData() {
-  // Synchronous snapshots cannot acquire an asynchronous browser lock.
-  // Return a fresh seed without writing until initialization or a mutation.
-  return readStoredTaskData() ?? createInitialTaskData();
+  return (
+    readStoredTaskData()?.data ??
+    createInitialTaskData()
+  );
 }
 
 // Retrieve all tasks within a workspace

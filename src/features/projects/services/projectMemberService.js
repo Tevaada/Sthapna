@@ -19,6 +19,10 @@ import {
   requireAuthenticatedUser,
 } from "@/features/auth/services/authService";
 
+import {
+  removeMemberTaskAssignments,
+} from "@/features/tasks/utils/taskCleanup";
+
 const REQUEST_DELAY = 800;
 
 // Simulate an asynchronous API request.
@@ -343,6 +347,13 @@ export async function assignProjectMember(
       ),
     };
 
+    removeMemberTaskAssignments({
+      workspaceId,
+      projectId,
+      userId: targetUserId,
+      actorId: user.id,
+    });
+
     saveProjectData(updatedData);
 
     return result;
@@ -406,6 +417,13 @@ export async function removeProjectMember(
         projectId
       ),
     };
+
+    removeMemberTaskAssignments({
+      workspaceId,
+      projectId,
+      userId: targetUserId,
+      actorId: user.id,
+    });
 
     saveProjectData(updatedData);
 

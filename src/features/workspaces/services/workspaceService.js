@@ -21,6 +21,11 @@ import {
 } from "@/features/projects/utils/projectCleanup";
 
 import {
+  removeWorkspaceTasks,
+  removeMemberTaskAssignments,
+} from "@/features/tasks/utils/taskCleanup";
+
+import {
   getProjectData,
   saveProjectData,
   withWorkspaceProjectWriteLock,
@@ -370,8 +375,13 @@ export async function joinWorkspace(inviteCode, user) {
 
     data.memberships.push(membership);
 
-    // Remove obsolete project assignments before joining.
+    // Remove obsolete task and project assignments before joining.
 
+    removeMemberTaskAssignments({
+      workspaceId: workspace.id,
+      userId: user.id,
+      actorId: user.id,
+    });
     saveWorkspaceWithProjectCleanup(data, () =>
       removeWorkspaceProjectAssignments(
         workspace.id,
@@ -496,8 +506,13 @@ export async function leaveWorkspace(
       (item) => item.id !== membership.id
     );
 
-    // Remove the departing user's project assignments.
+    // Remove the departing user's task and project assignments.
 
+    removeMemberTaskAssignments({
+      workspaceId,
+      userId: user.id,
+      actorId: user.id,
+    });
     saveWorkspaceWithProjectCleanup(data, () =>
       removeWorkspaceProjectAssignments(
         workspaceId,
@@ -553,8 +568,9 @@ export async function deleteWorkspace(
       (item) => item.workspaceId !== workspaceId
     );
 
-    // Remove all associated projects and assignments.
+    // Remove all associated tasks, projects, and assignments.
 
+    removeWorkspaceTasks(workspaceId);
     saveWorkspaceWithProjectCleanup(data, () =>
       removeWorkspaceProjects(workspaceId)
     );
@@ -705,9 +721,14 @@ export async function removeWorkspaceMember(
         )
     );
 
-    // Remove the target user's project assignments
+    // Remove the target user's task and project assignments
     // and persist the updated workspace data.
 
+    removeMemberTaskAssignments({
+      workspaceId,
+      userId: targetMembership.userId,
+      actorId: user.id,
+    });
     saveWorkspaceWithProjectCleanup(data, () =>
       removeWorkspaceProjectAssignments(
         workspaceId,

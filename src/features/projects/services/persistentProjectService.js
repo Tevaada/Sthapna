@@ -28,6 +28,7 @@ import {
 
 import {
   getTaskData,
+  saveTaskData,
 } from "@/features/tasks/storage/taskStorage";
 
 import {
@@ -621,6 +622,48 @@ export async function deleteProject(
           member.projectId !== projectId
       ),
     };
+
+    const taskData = getTaskData();
+
+    const deletedTaskIds = new Set(
+      taskData.tasks
+        .filter(
+          (task) =>
+            task.workspaceId === workspaceId &&
+            task.projectId === projectId
+        )
+        .map((task) => task.id)
+    );
+
+    const updatedTaskData = {
+      ...taskData,
+
+      tasks: taskData.tasks.filter(
+        (task) => !deletedTaskIds.has(task.id)
+      ),
+
+      taskAssignments:
+        taskData.taskAssignments.filter(
+          (assignment) =>
+            !deletedTaskIds.has(assignment.taskId)
+        ),
+
+      taskActivities:
+        taskData.taskActivities.filter(
+          (activity) =>
+            !deletedTaskIds.has(activity.taskId)
+        ),
+
+      taskSubmissions:
+        taskData.taskSubmissions.filter(
+          (submission) =>
+            !deletedTaskIds.has(submission.taskId)
+        ),
+    };
+
+    if (deletedTaskIds.size > 0) {
+      saveTaskData(updatedTaskData);
+    }
 
     saveProjectData(updatedData);
 

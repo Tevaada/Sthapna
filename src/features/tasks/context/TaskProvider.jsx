@@ -404,6 +404,155 @@ export function TaskProvider({
     ]
   );
 
+  const getTaskActivities = useCallback(
+    async (taskId, options = {}) => {
+        const scope = requireTaskAccess();
+
+        const assertActive = () => {
+          requireTaskAccess(scope);
+          options.assertActive?.();
+        };
+
+        while (true) {
+          await waitForLatestLoad(scope);
+
+          assertActive();
+
+          const requestId = requestRef.current;
+
+          if (
+            !currentTasksRef.current.some(
+              (task) => task.id === taskId
+            )
+          ) {
+            throw taskMutationError(
+              "permission",
+              "Task access is unavailable."
+            );
+          }
+
+          const activities =
+            await taskService.getTaskActivities(
+              user,
+              workspaceId,
+              taskId,
+              {
+                ...options,
+                assertActive,
+              }
+            );
+
+          assertActive();
+
+          if (requestId === requestRef.current) {
+            return activities;
+          }
+        }
+      },
+      [
+        user,
+        workspaceId,
+        requireTaskAccess,
+        waitForLatestLoad,
+      ]
+  );
+
+  const getTaskSubmissions = useCallback(
+    async (taskId, options = {}) => {
+      const scope = requireTaskAccess();
+      const assertActive = () => {
+        requireTaskAccess(scope);
+        options.assertActive?.();
+      };
+
+      while (true) {
+        await waitForLatestLoad(scope);
+        assertActive();
+        const requestId = requestRef.current;
+
+        if (!currentTasksRef.current.some((task) => task.id === taskId)) {
+          throw taskMutationError("permission", "Task access is unavailable.");
+        }
+
+        const result = await taskService.getTaskSubmissions(
+          user, workspaceId, taskId, { ...options, assertActive }
+        );
+
+        assertActive();
+        if (requestId === requestRef.current) return result;
+      }
+    },
+    [user, workspaceId, requireTaskAccess, waitForLatestLoad]
+  );
+
+  const submitTask = useCallback(
+    async (taskId, input, options = {}) => {
+      const scope = requireTaskAccess();
+      const assertActive = () => {
+        requireTaskAccess(scope);
+        options.assertActive?.();
+      };
+
+      await waitForLatestLoad(scope);
+      assertActive();
+
+      if (!currentTasksRef.current.some((task) => task.id === taskId)) {
+        throw taskMutationError("permission", "Task access is unavailable.");
+      }
+
+      const result = await taskService.submitTask(
+        user, workspaceId, taskId, input, { ...options, assertActive }
+      );
+
+      try {
+        assertActive();
+        await waitForLatestLoad(scope);
+        assertActive();
+
+        if (!currentTasksRef.current.some((task) => task.id === taskId)) {
+          throw new Error("Task access is unavailable.");
+        }
+
+        return result;
+      } catch {
+        throw taskMutationError(
+          "committed",
+          "Your submission was saved, but current task access could not be confirmed."
+        );
+      }
+    },
+    [user, workspaceId, requireTaskAccess, waitForLatestLoad]
+  );
+
+  const getTaskSubmissionAttachment = useCallback(
+    async (taskId, submissionId, attachmentId, options = {}) => {
+      const scope = requireTaskAccess();
+      const assertActive = () => {
+        requireTaskAccess(scope);
+        options.assertActive?.();
+      };
+
+      while (true) {
+        await waitForLatestLoad(scope);
+        assertActive();
+        const requestId = requestRef.current;
+
+        if (!currentTasksRef.current.some((task) => task.id === taskId)) {
+          throw taskMutationError("permission", "Attachment access is unavailable.");
+        }
+
+        const attachment = await taskService.getTaskSubmissionAttachment(
+          user, workspaceId, taskId, submissionId, attachmentId,
+          { ...options, assertActive }
+        );
+
+        assertActive();
+        if (requestId === requestRef.current) return attachment;
+      }
+    },
+    [user, workspaceId, requireTaskAccess, waitForLatestLoad]
+  );
+
   // ==========================================
   // EXISTING MUTATION HANDLER
   // ==========================================
@@ -891,6 +1040,37 @@ export function TaskProvider({
     ]
   );
 
+  useEffect(() => {
+    if (!scopeKey || isInitializing) return;
+
+    function cleanupAttachments() {
+      void taskService.cleanupTaskSubmissionAttachments().catch(() => {
+        // Retry during the next synchronization.
+      });
+    }
+
+    function handleStorage(event) {
+      if (
+        event.storageArea === window.localStorage &&
+        (event.key === TASK_STORAGE_KEY || event.key === null)
+      ) {
+        cleanupAttachments();
+      }
+    }
+
+    const timeoutId = setTimeout(cleanupAttachments, 0);
+    window.addEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, cleanupAttachments);
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", cleanupAttachments);
+
+    return () => {
+      clearTimeout(timeoutId);
+      window.removeEventListener(WORKSPACE_PROJECT_CHANGE_EVENT, cleanupAttachments);
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", cleanupAttachments);
+    };
+  }, [scopeKey, isInitializing]);
+
   // ==========================================
   // DERIVED STATE
   // ==========================================
@@ -978,6 +1158,10 @@ export function TaskProvider({
       synchronizeTasks,
 
       getTask,
+      getTaskActivities,
+      getTaskSubmissions,
+      submitTask,
+      getTaskSubmissionAttachment,
       getTaskById,
       getTasksByProjectId,
 
@@ -1004,6 +1188,10 @@ export function TaskProvider({
       synchronizeTasks,
 
       getTask,
+      getTaskActivities,
+      getTaskSubmissions,
+      submitTask,
+      getTaskSubmissionAttachment,
       getTaskById,
       getTasksByProjectId,
 

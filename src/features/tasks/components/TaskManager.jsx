@@ -1342,6 +1342,7 @@ function ScopedTaskManager() {
       <TaskDetailsModal
         open={dialog === "details"}
         task={selectedTask}
+        selectedTaskId={selectedTaskId}
         deadlineToday={deadlineToday}
         isLoading={isLoading}
         error={error}

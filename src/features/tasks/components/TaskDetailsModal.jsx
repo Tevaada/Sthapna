@@ -1,5 +1,8 @@
 "use client";
 
+import TaskActivityTimeline from "./TaskActivityTimeline";
+import TaskSubmissionSection from "./TaskSubmissionSection";
+
 import {
   Folder,
   CalendarDays,
@@ -57,6 +60,7 @@ function DateInformation({
 export default function TaskDetailsModal({
   open,
   task,
+  selectedTaskId,
   deadlineToday,
   isLoading = false,
   error = "",
@@ -314,6 +318,20 @@ export default function TaskDetailsModal({
               </ul>
             )}
           </section>
+        </div>
+      )}
+      {open && selectedTaskId && (
+        <div className="mt-6 min-w-0 space-y-6">
+          <TaskSubmissionSection
+            key={`submissions-${selectedTaskId}`}
+            taskId={selectedTaskId}
+            disabled={processingTaskId !== null}
+          />
+
+          <TaskActivityTimeline
+            key={`activities-${selectedTaskId}`}
+            taskId={selectedTaskId}
+          />
         </div>
       )}
     </Modal>

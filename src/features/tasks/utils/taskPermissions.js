@@ -225,3 +225,73 @@ export function isEligibleTaskAssignee(
       member.userId === targetUserId
   );
 }
+// Check whether a member can submit work.
+
+export function canSubmitTask(
+  user,
+  membership,
+  task,
+  project,
+  projectMembers = [],
+  taskAssignments = []
+) {
+  return (
+    canViewTask(
+      user,
+      membership,
+      task,
+      project,
+      projectMembers,
+      taskAssignments
+    ) &&
+    membership.role === "member" &&
+    isTaskAssignee(
+      user.id,
+      task.id,
+      taskAssignments
+    )
+  );
+}
+
+// Check whether a user can view a submission.
+
+export function canViewTaskSubmission(
+  user,
+  membership,
+  task,
+  project,
+  submission,
+  projectMembers = [],
+  taskAssignments = []
+) {
+  if (
+    !submission ||
+    submission.taskId !== task?.id ||
+    submission.projectId !== task?.projectId ||
+    submission.workspaceId !== task?.workspaceId
+  ) {
+    return false;
+  }
+
+  if (
+    !canViewTask(
+      user,
+      membership,
+      task,
+      project,
+      projectMembers,
+      taskAssignments
+    )
+  ) {
+    return false;
+  }
+
+  return (
+    canManageTasks(
+      user,
+      membership,
+      task.workspaceId
+    ) ||
+    submission.submittedBy === user.id
+  );
+}

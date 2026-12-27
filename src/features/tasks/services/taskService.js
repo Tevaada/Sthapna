@@ -1,9 +1,40 @@
+import { prepareTaskAttachments } from "../utils/taskAttachment";
+import {
+  saveTaskAttachments,
+  getStoredTaskAttachment,
+  getStoredTaskAttachmentIds,
+  deleteStoredTaskAttachments,
+} from "../storage/taskAttachmentStorage";
 
+import {
+  TASK_ACTIVITY_TYPE,
+} from "../constants/taskActivityConstants";
+
+import {
+  canSubmitTask,
+  canViewTaskSubmission,
+} from "../utils/taskPermissions";
+
+import {
+  validateTaskSubmissionInput,
+} from "../utils/taskSubmissionValidation";
+
+import {
+  createTaskSubmission,
+  sortTaskSubmissions,
+} from "../utils/taskSubmission";
+
+import {
+  createTaskActivity,
+  createTaskUpdateActivities,
+  appendTaskActivities,
+  removeTaskActivities,
+} from "../utils/taskActivity";
 import {
   getTaskData,
   initializeTaskStorage,
+  isTaskStorageInitialized,
   saveTaskData,
-  TASK_STORAGE_KEY,
 } from "../storage/taskStorage";
 
 import {
@@ -460,7 +491,7 @@ async function readInitializedTasks(user, workspaceId, read) {
 
   const result = await withWorkspaceProjectReadLock(() => {
     requireWorkspaceAccess(user, workspaceId);
-    return window.localStorage.getItem(TASK_STORAGE_KEY) === null ? null : read();
+    return isTaskStorageInitialized() ? read() : null;
   });
 
   if (result !== null) return result;
@@ -637,7 +668,16 @@ export async function createTask(
       []
     );
 
-    save(updatedData);
+    const activity = createTaskActivity({
+      task,
+      actorId: user.id,
+      type: TASK_ACTIVITY_TYPE.CREATED,
+      createdAt: task.createdAt,
+    });
+
+    save(
+      appendTaskActivities(updatedData, [activity])
+    );
 
     return formattedTask;
   });
@@ -742,7 +782,15 @@ export async function updateTask(
       taskAssignments
     );
 
-    save(updatedData);
+    const activities = createTaskUpdateActivities({
+      previousTask: task,
+      updatedTask,
+      actorId: user.id,
+    });
+
+    save(
+      appendTaskActivities(updatedData, activities)
+    );
 
     return formattedTask;
   });
@@ -879,7 +927,15 @@ export async function updateTaskStatus(
 
       // Save through the coordinated mutation.
 
-      save(updatedData);
+      const activities = createTaskUpdateActivities({
+        previousTask: task,
+        updatedTask,
+        actorId: user.id,
+      });
+
+      save(
+        appendTaskActivities(updatedData, activities)
+      );
 
       return formattedTask;
     }
@@ -942,9 +998,17 @@ export async function deleteTask(
           (assignment) =>
             assignment.taskId !== taskId
         ),
+
+      taskSubmissions:
+        taskData.taskSubmissions.filter(
+          (submission) =>
+            submission.taskId !== taskId
+        ),
     };
 
-    save(updatedData);
+    save(
+      removeTaskActivities(updatedData, task.id)
+    );
 
     return {
       success: true,
@@ -1303,7 +1367,23 @@ export async function assignTaskMember(
 
       // Save through the coordinated mutation.
 
-      save(updatedData);
+      const activity = createTaskActivity({
+        task,
+        actorId: user.id,
+        type: TASK_ACTIVITY_TYPE.ASSIGNEE_ADDED,
+        createdAt: assignment.assignedAt,
+        changes: [
+          {
+            field: "assigneeId",
+            previousValue: null,
+            newValue: targetUserId,
+          },
+        ],
+      });
+
+      save(
+        appendTaskActivities(updatedData, [activity])
+      );
 
       return result;
     }
@@ -1406,10 +1486,502 @@ export async function removeTaskMember(
         }),
       };
 
-      save(updatedData);
+      const activity = createTaskActivity({
+        task,
+        actorId: user.id,
+        type: TASK_ACTIVITY_TYPE.ASSIGNEE_REMOVED,
+        changes: [
+          {
+            field: "assigneeId",
+            previousValue: targetUserId,
+            newValue: null,
+          },
+        ],
+      });
+
+      save(
+        appendTaskActivities(updatedData, [activity])
+      );
 
       return result;
     }
   );
 }
 
+export async function getTaskActivities(
+  user,
+  workspaceId,
+  taskId,
+  options = {}
+) {
+  requireAuthenticatedUser(user);
+
+  await simulateRequest(options);
+
+  return readInitializedTasks(
+    user,
+    workspaceId,
+    () => {
+      options.assertActive?.();
+
+      // Reuse existing task visibility permissions.
+      getTaskSnapshot(user, workspaceId, taskId);
+
+      const taskData = getTaskData();
+
+      const activities = taskData.taskActivities
+        .filter(
+          (activity) =>
+            activity.workspaceId === workspaceId &&
+            activity.taskId === taskId
+        )
+        .reverse()
+        .sort(
+          (first, second) =>
+            Date.parse(second.createdAt) -
+            Date.parse(first.createdAt)
+        );
+
+      const userIds = [
+        ...new Set(
+          activities.flatMap((activity) => [
+            activity.actorId,
+            ...activity.changes
+              .filter(
+                (change) =>
+                  change.field === "assigneeId"
+              )
+              .flatMap((change) => [
+                change.previousValue,
+                change.newValue,
+              ])
+              .filter(Boolean),
+          ])
+        ),
+      ];
+
+      const users = getPublicUsersByIds(userIds);
+
+      const usersById = new Map(
+        users.map((user) => [
+          user.id,
+          user,
+        ])
+      );
+
+      function formatUser(userId) {
+        if (!userId) return null;
+
+        const user = usersById.get(userId);
+
+        return {
+          id: userId,
+          name: user?.fullName ?? "Unknown user",
+          avatar: user?.avatar ?? null,
+        };
+      }
+
+      return activities.map((activity) => ({
+        ...activity,
+
+        actor: formatUser(activity.actorId),
+
+        changes: activity.changes.map((change) => ({
+          ...change,
+
+          ...(change.field === "assigneeId"
+            ? {
+                previousUser: formatUser(
+                  change.previousValue
+                ),
+                newUser: formatUser(
+                  change.newValue
+                ),
+              }
+            : {}),
+        })),
+      }));
+    }
+  );
+}
+
+
+// ==========================================
+// TASK SUBMISSION ACCESS
+// ==========================================
+
+function getTaskSubmissionContext(
+  user,
+  workspaceId,
+  taskId
+) {
+  const context = getTaskAccessContext(
+    user,
+    workspaceId
+  );
+
+  const {
+    membership,
+    taskData,
+    projectData,
+    workspaceData,
+  } = context;
+
+  const task = requireTask(
+    taskData,
+    workspaceId,
+    taskId
+  );
+
+  const project = requireProject(
+    projectData,
+    workspaceId,
+    task.projectId
+  );
+
+  const taskAssignments =
+    getValidTaskAssignments(
+      taskData,
+      projectData,
+      workspaceData
+    );
+
+  if (
+    !canViewTask(
+      user,
+      membership,
+      task,
+      project,
+      projectData.projectMembers,
+      taskAssignments
+    )
+  ) {
+    throw taskMutationError(
+      "permission",
+      "You do not have access to this task."
+    );
+  }
+
+  return {
+    ...context,
+    task,
+    project,
+    taskAssignments,
+  };
+}
+
+// ==========================================
+// SUBMISSION RESPONSE FORMATTING
+// ==========================================
+
+function formatTaskSubmissions(submissions) {
+  const userIds = [
+    ...new Set(
+      submissions.map(
+        (submission) =>
+          submission.submittedBy
+      )
+    ),
+  ];
+
+  const users = getPublicUsersByIds(userIds);
+
+  const usersById = new Map(
+    users.map((user) => [
+      user.id,
+      user,
+    ])
+  );
+
+  return submissions.map((submission) => {
+    const submitter = usersById.get(
+      submission.submittedBy
+    );
+
+    return {
+      ...submission,
+
+      submitter: {
+        id: submission.submittedBy,
+        name:
+          submitter?.fullName ??
+          "Unknown user",
+        avatar:
+          submitter?.avatar ?? null,
+      },
+    };
+  });
+}
+
+// ==========================================
+// READ: TASK SUBMISSIONS
+// ==========================================
+
+export async function getTaskSubmissions(
+  user,
+  workspaceId,
+  taskId,
+  options = {}
+) {
+  requireAuthenticatedUser(user);
+
+  await simulateRequest(options);
+
+  return readInitializedTasks(
+    user,
+    workspaceId,
+    () => {
+      options.assertActive?.();
+
+      const {
+        membership,
+        task,
+        project,
+        taskData,
+        projectData,
+        taskAssignments,
+      } = getTaskSubmissionContext(
+        user,
+        workspaceId,
+        taskId
+      );
+
+      const submissions =
+        taskData.taskSubmissions.filter(
+          (submission) =>
+            canViewTaskSubmission(
+              user,
+              membership,
+              task,
+              project,
+              submission,
+              projectData.projectMembers,
+              taskAssignments
+            )
+        );
+
+      return {
+        taskId,
+
+        canSubmit: canSubmitTask(
+          user,
+          membership,
+          task,
+          project,
+          projectData.projectMembers,
+          taskAssignments
+        ),
+
+        submissions: formatTaskSubmissions(
+          sortTaskSubmissions(submissions)
+        ),
+      };
+    }
+  );
+}
+
+// ==========================================
+// CREATE: TASK SUBMISSION
+// ==========================================
+
+export async function submitTask(
+  user,
+  workspaceId,
+  taskId,
+  input,
+  options = {}
+) {
+  return performTaskMutation(
+    user,
+    options,
+    async (save) => {
+      const {
+        membership,
+        task,
+        project,
+        taskData,
+        projectData,
+        taskAssignments,
+      } = getTaskSubmissionContext(
+        user,
+        workspaceId,
+        taskId
+      );
+
+      if (
+        !canSubmitTask(
+          user,
+          membership,
+          task,
+          project,
+          projectData.projectMembers,
+          taskAssignments
+        )
+      ) {
+        throw taskMutationError(
+          "permission",
+          "Only assigned task members can submit work."
+        );
+      }
+
+      let prepared;
+      try {
+        prepared = prepareTaskAttachments(input?.files ?? []);
+      } catch (error) {
+        throw taskMutationError("validation", error.message);
+      }
+
+      const validation = validateTaskSubmissionInput({
+        notes: input?.notes,
+        links: input?.links,
+        attachments: prepared.attachments,
+      });
+
+      if (!validation.isValid) {
+        const error = taskMutationError(
+          "validation",
+          Object.values(validation.errors)[0]
+        );
+
+        error.fieldErrors =
+          validation.errors;
+
+        throw error;
+      }
+
+      const submission = createTaskSubmission({
+        task,
+        userId: user.id,
+        submissions: taskData.taskSubmissions,
+        values: validation.values,
+      });
+
+      const updatedData = {
+        ...taskData,
+
+        taskSubmissions: [
+          ...taskData.taskSubmissions,
+          submission,
+        ],
+      };
+
+      const [formattedSubmission] =
+        formatTaskSubmissions([submission]);
+
+      options.assertActive?.();
+
+      await saveTaskAttachments(
+        prepared.records.map((record) => ({
+          ...record,
+          workspaceId,
+          projectId: task.projectId,
+          taskId,
+          submissionId: submission.id,
+        }))
+      );
+
+      options.assertActive?.();
+      requireAuthenticatedUser(user);
+
+      const activity = createTaskActivity({
+        task,
+        actorId: user.id,
+        type: TASK_ACTIVITY_TYPE.SUBMISSION_CREATED,
+        createdAt: submission.submittedAt,
+      });
+
+      save(appendTaskActivities(updatedData, [activity]));
+
+      return formattedSubmission;
+    }
+  );
+}
+
+export async function getTaskSubmissionAttachment(
+  user,
+  workspaceId,
+  taskId,
+  submissionId,
+  attachmentId,
+  options = {}
+) {
+  requireAuthenticatedUser(user);
+  await simulateRequest(options);
+
+  return readInitializedTasks(user, workspaceId, async () => {
+    options.assertActive?.();
+
+    const {
+      membership,
+      task,
+      project,
+      taskData,
+      projectData,
+      taskAssignments,
+    } = getTaskSubmissionContext(user, workspaceId, taskId);
+
+    const submission = taskData.taskSubmissions.find(
+      (item) => item.id === submissionId && item.taskId === taskId
+    );
+
+    if (!canViewTaskSubmission(
+      user,
+      membership,
+      task,
+      project,
+      submission,
+      projectData.projectMembers,
+      taskAssignments
+    )) {
+      throw taskMutationError("permission", "Attachment access is unavailable.");
+    }
+
+    const attachment = submission.attachments.find(
+      (item) => item.id === attachmentId
+    );
+
+    if (!attachment) {
+      throw taskMutationError("missing", "Attachment not found.");
+    }
+
+    const record = await getStoredTaskAttachment(attachmentId);
+
+    options.assertActive?.();
+    requireAuthenticatedUser(user);
+
+    if (
+      !record ||
+      record.workspaceId !== workspaceId ||
+      record.projectId !== task.projectId ||
+      record.taskId !== taskId ||
+      record.submissionId !== submissionId ||
+      record.name !== attachment.name ||
+      record.type !== attachment.type ||
+      record.size !== attachment.size ||
+      !(record.blob instanceof Blob) ||
+      record.blob.size !== attachment.size ||
+      record.blob.type !== attachment.type
+    ) {
+      throw taskMutationError("missing", "The attachment is missing or invalid.");
+    }
+
+    return { ...attachment, blob: record.blob };
+  });
+}
+
+export async function cleanupTaskSubmissionAttachments() {
+  return withWorkspaceProjectReadLock(async () => {
+    const taskData = getTaskData();
+    const referencedIds = new Set(
+      taskData.taskSubmissions.flatMap(
+        (submission) => submission.attachments.map((attachment) => attachment.id)
+      )
+    );
+
+    const storedIds = await getStoredTaskAttachmentIds();
+    const orphanIds = storedIds.filter((id) => !referencedIds.has(id));
+
+    await deleteStoredTaskAttachments(orphanIds);
+    return { removedCount: orphanIds.length };
+  });
+}
