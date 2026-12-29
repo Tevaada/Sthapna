@@ -1,0 +1,24 @@
+# Phase 6.23 foundations approval checkpoint
+
+Scope follows steps 1–4 of the implementation brief. The prior visual audit covers all modules. This change implements the shared foundation, My Workspaces and Projects.
+
+- Shared foundation: matched the final reference border override (#E6E7EF), kept the 86 px rail and 236 px context dimensions, aligned the header heights to 76/62 px, flattened base cards and added the approved three-face cube. The rail orders academic links ahead of Channels, includes the existing Members view and exposes working settings and sign-out. No simulated role switch was added.
+- Workspace and project identities: deterministic palette selection gives workspace and project records stable colors without storage changes. Avatars use their existing public display name so repeated renders and appearances remain consistent. Workspace covers use the reference outline sizes, position, rotation and opacity. Final prototype CSS hides the outline on grid tiles, while the implementation brief explicitly asks for the pattern on both grid and list. The captures show that deliberate choice.
+- My Workspaces: compact linked cards and horizontal list rows, with name, member role and real counts. Invitation code remains an independent owner control. Removed the repeated section title.
+- Projects: two-column desktop grid, compact title and initials, progress, member details and real Members and View tasks actions. Contextual links are derived from the existing authorized project service.
+- Deferred to the next approval stage: dashboard composition and the remaining page-specific panels, controls and layout refinements. Shared styling and shell changes are visible wherever those components are used.
+
+Edge verified teacher and student workspace and project layouts at 320, 390, 768, 1024 and 1440 px, plus both roles' workspace list toggle and authorized project filter. The production build, ESLint and Git whitespace check passed. This checkpoint did not repeat the full Phase 6.22 suite.
+
+Added BrandCube.jsx and entityIdentity.js. Updated globals.css, tokens.css, Sidebar.jsx, Header.jsx, WorkspaceContextPanel.jsx, Avatar.jsx, Card.jsx, AuthLayout.jsx, WorkspaceCard.jsx, WorkspaceManager.jsx, ProjectCard.jsx, ProjectList.jsx and ProjectManager.jsx. Existing staged work was preserved.
+
+## Screenshot pairs
+
+| Role and view | Desktop reference | Desktop actual | Mobile reference | Mobile actual |
+|---|---|---|---|---|
+| teacher workspaces | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/workspaces-1440-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/teacher-workspaces-1440.png) | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/workspaces-390-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/teacher-workspaces-390.png) |
+| teacher workspace-list | [Reference](../artifacts/screenshots/phase-6.23-foundations/teacher-workspace-list-1440-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/teacher-workspace-list-1440.png) | [Reference](../artifacts/screenshots/phase-6.23-foundations/teacher-workspace-list-390-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/teacher-workspace-list-390.png) |
+| teacher projects | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/projects-1440-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/teacher-projects-1440.png) | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/projects-390-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/teacher-projects-390.png) |
+| student workspaces | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/student-workspaces-1440-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/student-workspaces-1440.png) | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/student-workspaces-390-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/student-workspaces-390.png) |
+| student workspace-list | [Reference](../artifacts/screenshots/phase-6.23-foundations/student-workspace-list-1440-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/student-workspace-list-1440.png) | [Reference](../artifacts/screenshots/phase-6.23-foundations/student-workspace-list-390-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/student-workspace-list-390.png) |
+| student projects | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/projects-1440-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/student-projects-1440.png) | [Reference](../artifacts/screenshots/phase-6.23.1-screenshots/projects-390-reference.png) | [Actual](../artifacts/screenshots/phase-6.23-foundations/student-projects-390.png) |

@@ -13,12 +13,10 @@ import {
   CalendarDays,
   Clock,
   ShieldCheck,
-  Info,
 } from "lucide-react";
 
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
-import Badge from "@/components/ui/Badge";
 import Modal from "@/components/ui/overlay/Modal";
 
 import { useToast } from "@/components/ui/feedback/ToastProvider";
@@ -154,7 +152,7 @@ export default function WorkspaceGeneralSettings({
   return (
     <div className="space-y-6">
 
-      {/* Workspace Information */}
+      {/* Workspace information */}
 
       <Card className="p-5 sm:p-card">
 
@@ -169,10 +167,6 @@ export default function WorkspaceGeneralSettings({
             <h2 className="text-lg font-semibold text-foreground">
               Workspace Information
             </h2>
-
-            <p className="mt-2 text-sm text-muted">
-              View and manage your workspace details.
-            </p>
           </div>
 
           {canEdit && (
@@ -233,13 +227,13 @@ export default function WorkspaceGeneralSettings({
         >
           <InformationItem
             icon={Users}
-            label="Total Members"
+            label="Members"
             value={workspace.members ?? 0}
           />
 
           <InformationItem
             icon={ShieldCheck}
-            label="Your Workspace Role"
+            label="Your role"
             value={
               membership.role === "owner"
                 ? "Owner"
@@ -249,91 +243,19 @@ export default function WorkspaceGeneralSettings({
 
           <InformationItem
             icon={CalendarDays}
-            label="Created Date"
+            label="Created"
             value={formatDate(workspace.createdAt)}
           />
 
           <InformationItem
             icon={Clock}
-            label="Last Updated"
+            label="Last updated"
             value={formatDate(workspace.updatedAt)}
           />
         </div>
 
       </Card>
 
-      {/* Workspace Permissions */}
-
-      <Card className="p-5 sm:p-card">
-
-        <div className="flex items-center gap-3">
-          <ShieldCheck
-            size={22}
-            className="text-primary"
-            aria-hidden="true"
-          />
-
-          <h2 className="text-lg font-semibold text-foreground">
-            Workspace Permissions
-          </h2>
-        </div>
-
-        <p className="mt-2 text-sm text-muted">
-          Your permissions are determined by your
-          role in this workspace.
-        </p>
-
-        <div
-          className="
-            mt-5 flex flex-col gap-3
-            rounded-lg border border-border p-4
-            sm:flex-row sm:items-center
-            sm:justify-between
-          "
-        >
-          <div>
-            <p className="font-medium text-foreground">
-              Current Role
-            </p>
-
-            <p className="mt-1 text-sm text-muted">
-              {canEdit
-                ? "You can manage workspace information and members."
-                : "You can view workspace information and collaborate."}
-            </p>
-          </div>
-
-          <div className="shrink-0">
-            <Badge
-              variant={canEdit ? "primary" : "outline"}
-            >
-              {canEdit ? "Owner" : "Member"}
-            </Badge>
-          </div>
-        </div>
-
-        {!canEdit && (
-          <div
-            className="
-              mt-4 flex items-start gap-3
-              rounded-lg bg-info-soft p-4
-              text-sm text-info
-            "
-          >
-            <Info
-              size={18}
-              className="shrink-0"
-              aria-hidden="true"
-            />
-
-            <p>
-              Only the workspace owner can modify
-              workspace information.
-            </p>
-          </div>
-        )}
-
-      </Card>
         {/* Workspace Danger Zone */}
 
       <WorkspaceDangerZone workspaceId={workspaceId} />

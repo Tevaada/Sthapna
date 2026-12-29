@@ -228,15 +228,11 @@ export default function TaskSubmissionForm({
       </div>
 
       <div className="min-w-0 space-y-3">
-        <label
-          htmlFor={`${id}-files`}
-          className="flex items-center gap-2 text-sm font-medium text-foreground"
-        >
-          <Paperclip size={16} aria-hidden="true" />
-          Attachments
-        </label>
-
-        <input
+        <p className="text-sm font-medium">Attachments</p>
+        <label className="relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-primary/35 bg-primary-soft/50 p-3 text-sm font-semibold text-primary focus-within:ring-2 focus-within:ring-primary has-disabled:opacity-60">
+        <Paperclip size={19} aria-hidden="true" />
+        Choose files
+        <input aria-label="Choose files"
           id={`${id}-files`}
           ref={fileInputRef}
           type="file"
@@ -250,8 +246,9 @@ export default function TaskSubmissionForm({
               TASK_SUBMISSION_LIMITS.MAX_ATTACHMENTS
           }
           onChange={handleFiles}
-          className={fieldClassName}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
+        </label>
 
         <p className="text-xs text-muted">
           Maximum 5 files, 10 MB each and 25 MB total.

@@ -1,7 +1,7 @@
 "use client";
 
 import TaskActivityTimeline from "./TaskActivityTimeline";
-import TaskSubmissionSection from "./TaskSubmissionSection";
+import Link from "next/link";
 
 import {
   Folder,
@@ -18,6 +18,9 @@ import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 
 import { Modal } from "@/components/ui/overlay";
+import { useAuth } from "@/features/auth/context/AuthProvider";
+import useAcademicAccess from "../hooks/useAcademicAccess";
+import { academicHref } from "../utils/academicWorkflow";
 
 import {
   TASK_STATUS_CONFIG,
@@ -77,6 +80,9 @@ export default function TaskDetailsModal({
   onClose,
 }) {
   const assignees = task?.assignees ?? [];
+  const { user } = useAuth();
+  const { canAccessAssignments, canAccessReviews } = useAcademicAccess(task?.workspaceId);
+  const showAssignment = canAccessAssignments && assignees.some((member) => member.id === user.id);
 
   const showManagementActions =
     isManager &&
@@ -89,7 +95,6 @@ export default function TaskDetailsModal({
       open={open}
       onClose={onClose}
       title="Task Details"
-      description="View task information and assigned members."
       size="lg"
       dismissalLocked={processingTaskId !== null}
       footer={
@@ -185,11 +190,11 @@ export default function TaskDetailsModal({
               </span>
             </div>
 
-            <h3 className="wrap-break-word text-xl font-semibold text-foreground">
+            <h3 className="wrap-break-word text-2xl font-bold tracking-tight text-foreground">
               {task.title}
             </h3>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-neutral-soft p-3">
               {typeof onStatusChange === "function" ? (
                 <TaskStatusSelect
                   taskId={task.id}
@@ -322,11 +327,19 @@ export default function TaskDetailsModal({
       )}
       {open && selectedTaskId && (
         <div className="mt-6 min-w-0 space-y-6">
-          <TaskSubmissionSection
-            key={`submissions-${selectedTaskId}`}
-            taskId={selectedTaskId}
-            disabled={processingTaskId !== null}
-          />
+          {task && !isLoading && !error && (showAssignment || canAccessReviews) && (
+            <Link
+              className="inline-flex min-h-10 items-center rounded-md px-2 text-sm font-medium text-primary hover:bg-primary-soft"
+              href={showAssignment
+                ? `/workspaces/${task.workspaceId}/assignments/${encodeURIComponent(task.id)}`
+                : academicHref(`/workspaces/${task.workspaceId}/review`, {
+                    project: task.projectId,
+                    q: task.title,
+                  })}
+            >
+              {showAssignment ? "Open assignment" : "View submission reviews"}
+            </Link>
+          )}
 
           <TaskActivityTimeline
             key={`activities-${selectedTaskId}`}

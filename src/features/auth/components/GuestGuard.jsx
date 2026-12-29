@@ -7,7 +7,7 @@ import { LoaderCircle } from "lucide-react";
 
 import { useAuth } from "../context/AuthProvider";
 
-export default function GuestGuard({ children }) {
+export default function GuestGuard({ children, destination = "/workspaces" }) {
   const router = useRouter();
 
   const {
@@ -17,11 +17,12 @@ export default function GuestGuard({ children }) {
 
   useEffect(() => {
     if (!isInitializing && isAuthenticated) {
-      router.replace("/workspaces");
+      router.replace(destination);
     }
   }, [
     isAuthenticated,
     isInitializing,
+    destination,
     router,
   ]);
 

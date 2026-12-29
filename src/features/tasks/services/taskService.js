@@ -492,6 +492,55 @@ export async function getConfirmedWorkspaceTasksSnapshot(user, workspaceId) {
   );
 }
 
+// Schedule surfaces need only deadline and event metadata. Keep private evidence
+// and feedback inside the submission service and its dedicated routes.
+export async function getWorkspaceSchedule(user, workspaceId) {
+  return readInitializedTasks(user, workspaceId, () => {
+    const { workspace, membership, tasks, isManager } = getWorkspaceTasksSnapshot(user, workspaceId);
+    const { taskAssignments, taskActivities, taskSubmissions, taskReviews } = getTaskData();
+    const canReview = isManager && workspace.ownerId === user.id;
+    const reviews = new Map(taskReviews.map((review) => [review.submissionId, review]));
+    const visibleTaskIds = new Set(tasks.map(({ id }) => id));
+    const submissionsByTask = new Map();
+    const submitterIds = new Set();
+    for (const entry of taskSubmissions) {
+      if (entry.workspaceId !== workspaceId || !visibleTaskIds.has(entry.taskId) ||
+        (!canReview && entry.submittedBy !== user.id)) continue;
+      if (!submissionsByTask.has(entry.taskId)) submissionsByTask.set(entry.taskId, []);
+      submissionsByTask.get(entry.taskId).push(entry);
+      submitterIds.add(entry.submittedBy);
+    }
+    const submitters = new Map(getPublicUsersByIds([...submitterIds]).map(({ id, fullName }) => [id, fullName]));
+
+    return tasks.map((task) => {
+      const assignment = membership.role === "member" && task.assigneeIds.includes(user.id)
+        ? taskAssignments.find((entry) => entry.taskId === task.id && entry.userId === user.id)
+        : null;
+      const submissions = sortTaskSubmissions(submissionsByTask.get(task.id) ?? [])
+        .map(({ id, status, submittedAt, submittedBy, attempt }) => {
+          const review = reviews.get(id);
+          return {
+            id, status, submittedAt, submittedBy, attempt,
+            submitter: { name: submitters.get(submittedBy) ?? "Unknown user" },
+            canReview: canReview && status === TASK_SUBMISSION_STATUS.SUBMITTED && submittedBy !== user.id,
+            review: review ? { id: review.id, reviewedAt: review.reviewedAt, reviewedBy: review.reviewedBy } : null,
+          };
+        });
+      return {
+        task: { id: task.id, title: task.title, projectId: task.projectId, projectName: task.projectName, status: task.status, dueDate: task.dueDate },
+        workspace: { id: workspace.id, name: workspace.name },
+        assignment,
+        canReview,
+        submissions,
+        deadlineChanges: assignment ? taskActivities.filter((event) =>
+          event.taskId === task.id && event.type === TASK_ACTIVITY_TYPE.DEADLINE_CHANGED &&
+          Date.parse(event.createdAt) >= Date.parse(assignment.assignedAt)
+        ).map(({ id, actorId, createdAt }) => ({ id, actorId, createdAt })) : [],
+      };
+    });
+  });
+}
+
 async function readInitializedTasks(user, workspaceId, read) {
   requireAuthenticatedUser(user);
 
@@ -596,6 +645,75 @@ function getTaskSnapshot(user, workspaceId, taskId) {
 // CREATE: NEW TASK
 // ==========================================
 
+export async function getProjectTaskAssignees(user, workspaceId, projectId) {
+  return readInitializedTasks(user, workspaceId, () => {
+    const { membership, projectData, workspaceData } = getTaskAccessContext(user, workspaceId);
+    const project = requireProject(projectData, workspaceId, projectId);
+    if (!canCreateTask(user, membership, project)) {
+      throw taskMutationError("permission", "You do not have permission to manage task members.");
+    }
+    return getEligibleTaskMembers(project, projectData, workspaceData);
+  });
+}
+
+function newTaskAssignment(task, userId, actorId) {
+  return {
+    id: crypto.randomUUID(),
+    taskId: task.id,
+    userId,
+    assignedBy: actorId,
+    assignedAt: new Date().toISOString(),
+  };
+}
+
+function assignmentActivity(task, assignment, actorId, added) {
+  return createTaskActivity({
+    task,
+    actorId,
+    type: added ? TASK_ACTIVITY_TYPE.ASSIGNEE_ADDED : TASK_ACTIVITY_TYPE.ASSIGNEE_REMOVED,
+    createdAt: added ? assignment.assignedAt : undefined,
+    changes: [{
+      field: "assigneeId",
+      previousValue: added ? null : assignment.userId,
+      newValue: added ? assignment.userId : null,
+    }],
+  });
+}
+
+function applyTaskAssignees(context, task, project, actorId, requested, expected) {
+  const { taskData, projectData, workspaceData } = context;
+  if (requested === undefined) return { taskData, activities: [] };
+
+  if (!Array.isArray(requested) || requested.some((id) => typeof id !== "string" || !id.trim())) {
+    throw taskMutationError("validation", "Select valid project members.");
+  }
+
+  const current = taskData.taskAssignments.filter(({ taskId }) => taskId === task.id);
+  const currentIds = new Set(current.map(({ userId }) => userId));
+  if (expected !== undefined && (expected.length !== currentIds.size || expected.some((id) => !currentIds.has(id)))) {
+    throw taskMutationError("conflict", "The task assignees changed. Load the latest version before saving.");
+  }
+
+  const requestedIds = new Set(requested);
+  const eligible = new Set(getEligibleTaskMembers(project, projectData, workspaceData).map(({ id }) => id));
+  if ([...requestedIds].some((id) => !eligible.has(id))) {
+    throw taskMutationError("validation", "One or more selected members are no longer eligible. Review the assignees and try again.");
+  }
+
+  const removed = current.filter(({ userId }) => !requestedIds.has(userId));
+  const added = [...requestedIds].filter((id) => !currentIds.has(id)).map((id) => newTaskAssignment(task, id, actorId));
+  return {
+    taskData: {
+      ...taskData,
+      taskAssignments: taskData.taskAssignments.filter(({ taskId, userId }) => taskId !== task.id || requestedIds.has(userId)).concat(added),
+    },
+    activities: [
+      ...removed.map((assignment) => assignmentActivity(task, assignment, actorId, false)),
+      ...added.map((assignment) => assignmentActivity(task, assignment, actorId, true)),
+    ],
+  };
+}
+
 export async function createTask(
   user,
   workspaceId,
@@ -607,6 +725,7 @@ export async function createTask(
       membership,
       projectData,
       taskData,
+      workspaceData,
     } = getTaskAccessContext(
       user,
       workspaceId
@@ -668,10 +787,11 @@ export async function createTask(
       ],
     };
 
+    const assigned = applyTaskAssignees({ taskData: updatedData, projectData, workspaceData }, task, project, user.id, options.assigneeIds);
     const formattedTask = formatTask(
       task,
       project,
-      []
+      assigned.taskData.taskAssignments
     );
 
     const activity = createTaskActivity({
@@ -682,7 +802,7 @@ export async function createTask(
     });
 
     save(
-      appendTaskActivities(updatedData, [activity])
+      appendTaskActivities(assigned.taskData, [activity, ...assigned.activities])
     );
 
     return formattedTask;
@@ -775,9 +895,13 @@ export async function updateTask(
       ),
     };
 
+    const assigned = applyTaskAssignees(
+      { taskData: updatedData, projectData, workspaceData }, updatedTask, project,
+      user.id, options.assigneeIds, options.expectedAssigneeIds
+    );
     const taskAssignments =
       getValidTaskAssignments(
-        updatedData,
+        assigned.taskData,
         projectData,
         workspaceData
       );
@@ -795,7 +919,7 @@ export async function updateTask(
     });
 
     save(
-      appendTaskActivities(updatedData, activities)
+      appendTaskActivities(assigned.taskData, [...activities, ...assigned.activities])
     );
 
     return formattedTask;
@@ -1104,13 +1228,7 @@ function requireTaskMemberManagementAccess(
 // BUILD TASK MEMBER COLLECTION
 // ==========================================
 
-function buildTaskMemberCollection({
-  task,
-  project,
-  taskData,
-  projectData,
-  workspaceData,
-}) {
+function getEligibleTaskMembers(project, projectData, workspaceData) {
   // Retrieve eligible workspace members.
 
   const eligibleUserIds = [
@@ -1130,9 +1248,17 @@ function buildTaskMemberCollection({
 
   // Retrieve public user information.
 
-  const users = getPublicUsersByIds(
-    eligibleUserIds
-  );
+  return getPublicUsersByIds(eligibleUserIds).map((user) => ({
+    id: user.id,
+    name: user.fullName,
+    email: user.email,
+    role: user.role,
+    avatar: user.avatar ?? null,
+  })).sort((first, second) => first.name.localeCompare(second.name));
+}
+
+function buildTaskMemberCollection({ task, project, taskData, projectData, workspaceData }) {
+  const members = getEligibleTaskMembers(project, projectData, workspaceData);
 
   // Retrieve valid assignments.
 
@@ -1156,17 +1282,8 @@ function buildTaskMemberCollection({
   const assignedMembers = [];
   const availableMembers = [];
 
-  for (const user of users) {
-    const member = {
-      id: user.id,
-      name: user.fullName,
-      email: user.email,
-      role: user.role,
-      avatar: user.avatar ?? null,
-    };
-
-    const assignment =
-      assignmentsByUserId.get(user.id);
+  for (const member of members) {
+    const assignment = assignmentsByUserId.get(member.id);
 
     if (assignment) {
       assignedMembers.push({
@@ -1180,18 +1297,12 @@ function buildTaskMemberCollection({
     }
   }
 
-  const sortByName = (first, second) =>
-    first.name.localeCompare(second.name);
-
   return {
     taskId: task.id,
     projectId: project.id,
 
-    assignedMembers:
-      assignedMembers.sort(sortByName),
-
-    availableMembers:
-      availableMembers.sort(sortByName),
+    assignedMembers,
+    availableMembers,
   };
 }
 
@@ -1343,13 +1454,7 @@ export async function assignTaskMember(
 
       // Create a new assignment record.
 
-      const assignment = {
-        id: crypto.randomUUID(),
-        taskId: task.id,
-        userId: targetUserId,
-        assignedBy: user.id,
-        assignedAt: new Date().toISOString(),
-      };
+      const assignment = newTaskAssignment(task, targetUserId, user.id);
 
       const updatedData = {
         ...taskData,
@@ -1377,19 +1482,7 @@ export async function assignTaskMember(
 
       // Save through the coordinated mutation.
 
-      const activity = createTaskActivity({
-        task,
-        actorId: user.id,
-        type: TASK_ACTIVITY_TYPE.ASSIGNEE_ADDED,
-        createdAt: assignment.assignedAt,
-        changes: [
-          {
-            field: "assigneeId",
-            previousValue: null,
-            newValue: targetUserId,
-          },
-        ],
-      });
+      const activity = assignmentActivity(task, assignment, user.id, true);
 
       save(
         appendTaskActivities(updatedData, [activity])
@@ -1496,18 +1589,7 @@ export async function removeTaskMember(
         }),
       };
 
-      const activity = createTaskActivity({
-        task,
-        actorId: user.id,
-        type: TASK_ACTIVITY_TYPE.ASSIGNEE_REMOVED,
-        changes: [
-          {
-            field: "assigneeId",
-            previousValue: targetUserId,
-            newValue: null,
-          },
-        ],
-      });
+      const activity = assignmentActivity(task, assignment, user.id, false);
 
       save(
         appendTaskActivities(updatedData, [activity])

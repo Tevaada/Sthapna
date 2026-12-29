@@ -2,20 +2,22 @@
 import AuthLayout from "@/features/auth/components/AuthLayout";
 import RegisterForm from "@/features/auth/components/RegisterForm";
 import GuestGuard from "@/features/auth/components/GuestGuard";
+import { authDestination } from "@/features/auth/utils/authDestination";
 
 export const metadata = {
   title: "Sign Up | Sthapna",
   description: "Create your Sthapna account.",
 };
 
-export default function SignupPage() {
+export default async function SignupPage({ searchParams }) {
+  const destination = authDestination((await searchParams).next);
   return (
-    <GuestGuard>
+    <GuestGuard destination={destination}>
       <AuthLayout
         title="Create an account"
-        description="Start your collaboration journey with Sthapna."
+        description="Create your Sthapna account as a student or teacher."
       >
-        <RegisterForm />
+        <RegisterForm destination={destination} />
       </AuthLayout>
     </GuestGuard>
   );

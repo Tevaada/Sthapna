@@ -1310,7 +1310,6 @@ function TaskMembersDialog({
       open={open}
       onClose={handleClose}
       title="Manage Assignees"
-      description="Manage project members assigned to this task."
       size="lg"
       dismissalLocked={isBusy}
       footer={

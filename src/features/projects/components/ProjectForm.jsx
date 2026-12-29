@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useRef } from "react";
 
@@ -10,6 +10,7 @@ import {
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/form/Input";
+import { DatePickerField } from "@/components/ui/form/DatePicker";
 import Textarea from "@/components/ui/form/Textarea";
 
 import {
@@ -151,20 +152,18 @@ export default function ProjectForm({
       {/* Project schedule */}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input
+        <DatePickerField
           label="Start Date (Optional)"
           name="startDate"
-          type="date"
           value={form.startDate}
           onChange={handleChange}
           error={errors.startDate}
           disabled={isSubmitting}
         />
 
-        <Input
+        <DatePickerField
           label="Due Date (Optional)"
           name="dueDate"
-          type="date"
           value={form.dueDate}
           min={form.startDate || undefined}
           onChange={handleChange}

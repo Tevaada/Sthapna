@@ -1,37 +1,33 @@
 :root {
   /* 1. Primitive Colors */
 
-  --sth-blue-100: #dbeafe;
-  --sth-blue-600: #2563eb;
-  --sth-blue-700: #1d4ed8;
-
-  --sth-slate-50: #f8fafc;
-  --sth-slate-200: #e2e8f0;
-  --sth-slate-500: #64748b;
-  --sth-slate-800: #1e293b;
-  --sth-slate-900: #0f172a;
+  --sth-violet-100: #f0edfc;
+  --sth-violet-600: #6355bd;
+  --sth-violet-700: #5146b9;
+  --sth-violet-500: #7867d0;
 
   --sth-white: #ffffff;
 
-  --sth-green-700: #15803d;
-  --sth-amber-700: #b45309;
-  --sth-red-600: #dc2626;
+  --sth-green-700: #19754c;
+  --sth-amber-700: #8a510d;
+  --sth-red-600: #b13d45;
   --sth-sky-700: #0369a1;
 
 
   /* 2. Semantic Colors */
 
-  --sth-primary: var(--sth-blue-600);
-  --sth-primary-hover: var(--sth-blue-700);
-  --sth-primary-soft: var(--sth-blue-100);
+  --sth-primary: var(--sth-violet-600);
+  --sth-primary-hover: var(--sth-violet-700);
+  --sth-primary-soft: var(--sth-violet-100);
+  --sth-focus: var(--sth-violet-600);
 
-  --sth-background: var(--sth-slate-50);
+  --sth-background: #f7f8fc;
   --sth-surface: var(--sth-white);
-  --sth-sidebar: var(--sth-slate-900);
+  --sth-sidebar: #30274f;
 
-  --sth-text: var(--sth-slate-800);
-  --sth-text-muted: var(--sth-slate-500);
-  --sth-border: var(--sth-slate-200);
+  --sth-text: #25243a;
+  --sth-text-muted: #74788f;
+  --sth-border: #e6e7ef;
 
   --sth-success: var(--sth-green-700);
   --sth-warning: var(--sth-amber-700);
@@ -44,7 +40,7 @@
   --sth-warning-soft: #fef3c7;
   --sth-danger-soft: #fee2e2;
   --sth-info-soft: #e0f2fe;
-  --sth-neutral-soft: #f1f5f9;
+  --sth-neutral-soft: #f2f1f8;
 
   /* 3. Typography */
 
@@ -105,8 +101,8 @@
   /* Semantic Spacing */
 
   --sth-space-page: var(--sth-space-8);
-  --sth-space-card: var(--sth-space-6);
-  --sth-space-section: var(--sth-space-10);
+  --sth-space-card: var(--sth-space-5);
+  --sth-space-section: var(--sth-space-8);
   --sth-space-field: var(--sth-space-4);
 
 
@@ -121,20 +117,16 @@
 
   /* 6. Shadows */
 
-  --sth-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --sth-shadow-md: 0 4px 8px rgba(15, 23, 42, 0.12);
-  --sth-shadow-lg: 0 12px 24px rgba(15, 23, 42, 0.16);
+  --sth-shadow-sm: 0 2px 5px rgb(48 39 79 / 6%);
+  --sth-shadow-md: 0 6px 18px rgb(48 39 79 / 11%);
+  --sth-shadow-lg: 0 12px 28px rgb(48 39 79 / 16%);
 
 
   /* 7. Layout */
 
-  --sth-sidebar-width: 256px;
-  --sth-header-height: 64px;
-  
-  /* Layout Tokens */
-  --sth-sidebar-width: 256px;
-  --sth-sidebar-compact-width: 72px;
-  --sth-header-height: 64px;
+  --sth-sidebar-width: 236px;
+  --sth-sidebar-compact-width: 86px;
+  --sth-header-height: 76px;
 
 
   /* 8. Animation */

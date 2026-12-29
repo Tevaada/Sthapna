@@ -254,7 +254,7 @@ function SubmissionItem({
 
       {submission.review && <TaskReviewFeedback review={submission.review} />}
 
-      {submission.canReview && !submission.review && (
+      {onStartReview && submission.canReview && !submission.review && (
         <div className="flex justify-end border-t border-border pt-3">
           <Button
             type="button"
@@ -283,6 +283,7 @@ function SubmissionItem({
 
 export default function TaskSubmissionHistory({
   submissions = [],
+  heading,
   onDownload,
   onStartReview,
   activeReviewId = null,
@@ -294,7 +295,7 @@ export default function TaskSubmissionHistory({
   return (
     <div className="min-w-0 space-y-3">
       <h5 className="text-sm font-semibold text-foreground">
-        Submission History ({submissions.length})
+        {heading ?? `Submission History (${submissions.length})`}
       </h5>
 
       {submissions.length === 0 ? (

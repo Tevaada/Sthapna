@@ -28,7 +28,7 @@ export default function TaskColumn({
   return (
     <section
       aria-label={`${title} tasks`}
-      className="flex min-h-64 min-w-0 flex-col rounded-xl border border-border bg-neutral-soft"
+      className="flex min-h-64 min-w-0 flex-col rounded-lg border border-border bg-neutral-soft"
     >
       {/* Column header */}
 
@@ -69,9 +69,6 @@ export default function TaskColumn({
               No tasks
             </p>
 
-            <p className="text-xs text-muted">
-              No matching tasks in this status.
-            </p>
           </div>
         ) : (
           tasks.map((task) => (

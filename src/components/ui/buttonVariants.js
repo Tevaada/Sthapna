@@ -3,10 +3,10 @@ export const buttonVariants = {
     "bg-primary text-white hover:bg-primary-hover",
 
   secondary:
-    "bg-slate-200 text-foreground hover:bg-slate-300",
+    "bg-neutral-soft text-foreground hover:bg-primary-soft hover:text-primary",
 
   outline:
-    "border border-border bg-surface text-foreground hover:bg-background",
+    "border border-border bg-surface text-foreground hover:border-primary/35 hover:bg-primary-soft",
 
   danger:
     "bg-danger text-white hover:bg-red-700",

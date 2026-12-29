@@ -1,10 +1,13 @@
-
+﻿
 "use client";
+
+import DatePicker from "@/components/ui/form/DatePicker";
 
 import { useState, useRef } from "react";
 import { Plus, Save, CircleAlert } from "lucide-react";
 
 import Button from "@/components/ui/Button";
+import TaskAssigneePicker from "./TaskAssigneePicker";
 
 import {
   TASK_DEFAULTS,
@@ -109,6 +112,7 @@ function TaskFormField({
 export default function TaskForm({
   mode = "create",
   projects = [],
+  loadAssignees,
   initialValues = null,
   onSubmit,
   onCancel,
@@ -121,6 +125,8 @@ export default function TaskForm({
     getInitialValues(initialValues)
   );
   const [editVersion, setEditVersion] = useState(() => getTaskEditVersion(initialValues));
+  const [initialAssignees, setInitialAssignees] = useState(() => initialValues?.assigneeIds ?? []);
+  const [assigneeIds, setAssigneeIds] = useState(() => initialValues?.assigneeIds ?? []);
   const [hasConflict, setHasConflict] = useState(false);
 
   const [errors, setErrors] = useState({});
@@ -169,6 +175,7 @@ export default function TaskForm({
       ...previous,
       [name]: value,
     }));
+    if (name === "projectId" && value !== values.projectId) setAssigneeIds([]);
 
     setErrors((previous) => {
       const nextErrors = { ...previous };
@@ -189,6 +196,8 @@ export default function TaskForm({
     if (isBusy || isSuspended || !initialValues) return;
     setValues(getInitialValues(initialValues));
     setEditVersion(getTaskEditVersion(initialValues));
+    setInitialAssignees(initialValues.assigneeIds ?? []);
+    setAssigneeIds(initialValues.assigneeIds ?? []);
     setHasConflict(false);
     setErrors({});
     setSubmitError("");
@@ -268,7 +277,16 @@ export default function TaskForm({
     setIsSubmitting(true);
 
     try {
-      await onSubmit(validation.values, editVersion);
+      const assigneesChanged = assigneeIds.length !== initialAssignees.length ||
+        assigneeIds.some((id) => !initialAssignees.includes(id));
+      await onSubmit(
+        validation.values,
+        {
+          expectedVersion: editVersion,
+          assigneeIds: assigneesChanged ? assigneeIds : undefined,
+          expectedAssigneeIds: isEdit && assigneesChanged ? initialAssignees : undefined,
+        }
+      );
     } catch (error) {
       if (error?.code === "conflict") setHasConflict(true);
       if (
@@ -381,6 +399,10 @@ export default function TaskForm({
         </select>
       </TaskFormField>
 
+      <TaskAssigneePicker key={values.projectId} projectId={selectedProject?.id}
+        selected={assigneeIds} loadAssignees={loadAssignees} disabled={isBusy || conflict}
+        onChange={(ids) => { setAssigneeIds(ids); setSubmitError(""); }} />
+
       {/* Task title */}
 
       <TaskFormField
@@ -484,9 +506,9 @@ export default function TaskForm({
           label="Start date"
           error={errors.startDate}
         >
-          <input
+          <DatePicker
             {...getFieldProps("startDate")}
-            type="date"
+            label="Start date"
             disabled={isBusy}
           />
         </TaskFormField>
@@ -496,9 +518,9 @@ export default function TaskForm({
           label="Due date"
           error={errors.dueDate}
         >
-          <input
+          <DatePicker
             {...getFieldProps("dueDate")}
-            type="date"
+            label="Due date"
             min={values.startDate || undefined}
             disabled={isBusy}
           />

@@ -17,7 +17,7 @@ import {
 
 import Button from "@/components/ui/Button";
 import Input from "@/components/ui/form/Input";
-import PageHeader from "@/components/ui/PageHeader";
+import ViewToggle from "@/components/ui/ViewToggle";
 import Modal from "@/components/ui/overlay/Modal";
 
 import { useAuth } from "@/features/auth/context/AuthProvider";
@@ -47,6 +47,7 @@ export default function WorkspaceManager() {
   } = useWorkspaces();
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [view, setView] = useState("grid");
 
   const [activeModal, setActiveModal] = useState(null);
 
@@ -155,11 +156,6 @@ export default function WorkspaceManager() {
 
   return (
     <div>
-      <PageHeader
-        title="My Workspaces"
-        description="Manage your teams and collaborate on projects."
-      />
-
       {/* Search and Actions */}
 
       <div
@@ -185,6 +181,7 @@ export default function WorkspaceManager() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          <ViewToggle label="Workspace view" value={view} onChange={setView} />
 
           <Button
             variant="outline"
@@ -293,9 +290,6 @@ export default function WorkspaceManager() {
             </div>
           )}
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold text-muted">
-              YOUR WORKSPACES
-            </h2>
 
             <p
               aria-live="polite"
@@ -309,8 +303,10 @@ export default function WorkspaceManager() {
           </div>
 
           <WorkspaceList
+            view={view}
             workspaces={filteredWorkspaces}
             searchQuery={searchQuery}
+            canCreate={canCreateWorkspace(user)}
           />
         </>
       )}

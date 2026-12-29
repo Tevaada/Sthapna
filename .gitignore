@@ -12,6 +12,15 @@
 
 # testing
 /coverage
+/artifacts/
+/screenshots/
+/phase-*-screenshots/
+/test-results/
+/test-reports/
+/playwright-report/
+/playwright/.cache/
+/logs/
+*.log
 
 # next.js
 /.next/

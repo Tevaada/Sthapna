@@ -19,8 +19,9 @@ import RoleSelector from "./RoleSelector";
 
 import { useAuth } from "../context/AuthProvider";
 import { useToast } from "@/components/ui/feedback/ToastProvider";
+import { authPageHref } from "../utils/authDestination";
 
-export default function RegisterForm() {
+export default function RegisterForm({ destination }) {
   const router = useRouter();
 
   const { register } = useAuth();
@@ -124,6 +125,7 @@ export default function RegisterForm() {
     setSubmitError("");
 
     if (Object.keys(validationErrors).length > 0) {
+      event.currentTarget.querySelector(`[name="${Object.keys(validationErrors)[0]}"]`)?.focus();
       return;
     }
 
@@ -144,7 +146,7 @@ export default function RegisterForm() {
         description: `Welcome to Sthapna, ${user.fullName}!`,
       });
 
-      router.replace("/workspaces");
+      router.replace(destination);
 
     } catch (error) {
       setSubmitError(
@@ -163,7 +165,7 @@ export default function RegisterForm() {
         onSubmit={handleSubmit}
         noValidate
         aria-busy={isSubmitting}
-        className="space-y-7"
+        className="space-y-4"
       >
         <RoleSelector
           value={form.role}
@@ -256,7 +258,7 @@ export default function RegisterForm() {
         Already have an account?{" "}
 
         <Link
-          href="/login"
+          href={authPageHref("/login", destination)}
           className="font-semibold text-primary hover:underline"
         >
           Sign in

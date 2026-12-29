@@ -1,15 +1,11 @@
-export default function ResourcesPage() {
+﻿import ResourceLibrary from "@/features/resources/ResourceLibrary";
+import { isResourceCategory } from "@/features/resources/resourceModel";
+
+export default async function ResourcesPage({ params, searchParams }) {
+  const { workspaceId } = await params;
+  const { category, resource } = await searchParams;
   return (
-    <main className="min-h-screen bg-slate-50 p-8">
-
-      <h1 className="text-3xl font-bold text-slate-800">
-        Resources
-      </h1>
-
-      <p className="mt-2 text-slate-500">
-        Access shared documents and learning materials.
-      </p>
-
-    </main>
+    <ResourceLibrary workspaceId={workspaceId} category={isResourceCategory(category) ? category : "all"}
+      initialResourceId={typeof resource === "string" && /^[a-z0-9_-]{1,128}$/i.test(resource) ? resource : null} />
   );
 }

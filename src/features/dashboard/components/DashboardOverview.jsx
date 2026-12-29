@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 
 import PageContainer from "@/components/layout/PageContainer";
-import PageHeader from "@/components/ui/PageHeader";
 
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -19,16 +18,16 @@ import { useWorkspaces } from "@/features/workspaces/context/WorkspaceProvider";
 import { useProjects } from "@/features/projects/context/ProjectProvider";
 import useTaskDeadlineDate from "@/features/tasks/hooks/useTaskDeadlineDate";
 
-import {
-  canManageDashboard,
-} from "../services/dashboardService";
 
-import TeacherDashboard from "./TeacherDashboard";
-import StudentDashboard from "./StudentDashboard";
+import DashboardView from "./DashboardView";
+import { useSearchParams } from "next/navigation";
+import { DASHBOARD_VIEWS } from "@/constants/contextViews";
 
 export default function DashboardOverview({
   workspaceId,
 }) {
+  const requested = useSearchParams().get("view");
+  const view = DASHBOARD_VIEWS.some(([id]) => id === requested) ? requested : "overview";
   const { user } = useAuth();
   const deadlineToday = useTaskDeadlineDate();
 
@@ -54,32 +53,8 @@ export default function DashboardOverview({
     return null;
   }
 
-  const { workspace, membership } = result;
-
-  // Determine the dashboard role.
-
-  const isManager = canManageDashboard(
-    user,
-    membership
-  );
-
-  // Retrieve the user's first name.
-
-  const firstName =
-    user.fullName?.trim().split(/\s+/)[0] ||
-    "there";
-
-  const description = isManager
-    ? `Monitor and manage ${workspace.name}.`
-    : `Track your tasks and projects in ${workspace.name}.`;
-
   return (
     <PageContainer>
-      <PageHeader
-        title={`Welcome, ${firstName}`}
-        description={description}
-      />
-
       {/* Loading state */}
 
       {isLoading ? (
@@ -157,20 +132,9 @@ export default function DashboardOverview({
             </p>
           </div>
         </Card>
-      ) : dashboard.isManager ? (
-        /* Teacher dashboard */
-
-        <TeacherDashboard
-          dashboard={dashboard}
-          deadlineToday={deadlineToday}
-        />
       ) : (
-        /* Student dashboard */
 
-        <StudentDashboard
-          dashboard={dashboard}
-          deadlineToday={deadlineToday}
-        />
+        <DashboardView dashboard={dashboard} deadlineToday={deadlineToday} view={view} />
       )}
     </PageContainer>
   );

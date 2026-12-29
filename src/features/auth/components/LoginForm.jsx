@@ -12,8 +12,9 @@ import PasswordInput from "@/components/ui/form/PasswordInput";
 
 import { useAuth } from "../context/AuthProvider";
 import { useToast } from "@/components/ui/feedback/ToastProvider";
+import { authPageHref } from "../utils/authDestination";
 
-export default function LoginForm() {
+export default function LoginForm({ destination }) {
   const router = useRouter();
 
   const { login } = useAuth();
@@ -75,6 +76,7 @@ export default function LoginForm() {
     setSubmitError("");
 
     if (Object.keys(validationErrors).length > 0) {
+      event.currentTarget.querySelector(`[name="${Object.keys(validationErrors)[0]}"]`)?.focus();
       return;
     }
 
@@ -93,7 +95,7 @@ export default function LoginForm() {
         description: `Welcome back, ${user.fullName}!`,
       });
 
-      router.replace("/workspaces");
+      router.replace(destination);
 
     } catch (error) {
       setSubmitError(
@@ -112,7 +114,7 @@ export default function LoginForm() {
         onSubmit={handleSubmit}
         noValidate
         aria-busy={isSubmitting}
-        className="space-y-7"
+        className="space-y-5"
       >
         <Input
           label="Email address"
@@ -172,7 +174,7 @@ export default function LoginForm() {
         Don&apos;t have an account?{" "}
 
         <Link
-          href="/signup"
+          href={authPageHref("/signup", destination)}
           className="font-semibold text-primary hover:underline"
         >
           Sign up

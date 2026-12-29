@@ -12,6 +12,9 @@ import ProjectCard from "./ProjectCard";
 
 export default function ProjectList({
   projects = [],
+  workspaceId,
+  view = "grid",
+  isFiltering = false,
   isManager = false,
   onCreate,
   onEdit,
@@ -19,14 +22,8 @@ export default function ProjectList({
   onManageMembers,
 }) {
   return (
-    <section className="mt-8">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-foreground">
-          {isManager
-            ? "Workspace Projects"
-            : "My Projects"}
-        </h2>
-
+    <section className="mt-4">
+      <div className="mb-4">
         <span className="text-sm text-muted">
           {projects.length}{" "}
           {projects.length === 1
@@ -39,17 +36,17 @@ export default function ProjectList({
         <EmptyState
           icon={FolderOpen}
           title={
-            isManager
+            isFiltering ? "No matching projects" : isManager
               ? "No projects yet"
               : "No assigned projects yet"
           }
           description={
-            isManager
+            isFiltering ? "Try a different search." : isManager
               ? "Create your first project to start organizing your workspace."
               : "Projects assigned to you by your teacher will appear here."
           }
           action={
-            isManager && onCreate ? (
+            !isFiltering && isManager && onCreate ? (
               <Button icon={Plus} onClick={onCreate}>
                 Create Project
               </Button>
@@ -57,11 +54,13 @@ export default function ProjectList({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-5 @2xl:grid-cols-2 @5xl:grid-cols-3">
+        <div className={view === "list" ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-4 @min-[560px]:grid-cols-2"}>
           {projects.map((project) => (
             <ProjectCard
               key={project.id}
               project={project}
+              workspaceId={workspaceId}
+              view={view}
               onEdit={
                 isManager ? onEdit : undefined
               }

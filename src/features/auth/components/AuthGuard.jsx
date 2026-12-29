@@ -2,13 +2,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LoaderCircle } from "lucide-react";
 
 import { useAuth } from "../context/AuthProvider";
+import { authPageHref } from "../utils/authDestination";
 
 export default function AuthGuard({ children }) {
   const router = useRouter();
+  const pathname = usePathname();
 
   const {
     isAuthenticated,
@@ -17,11 +19,12 @@ export default function AuthGuard({ children }) {
 
   useEffect(() => {
     if (!isInitializing && !isAuthenticated) {
-      router.replace("/login");
+      router.replace(authPageHref("/login", pathname + window.location.search + window.location.hash));
     }
   }, [
     isAuthenticated,
     isInitializing,
+    pathname,
     router,
   ]);
 

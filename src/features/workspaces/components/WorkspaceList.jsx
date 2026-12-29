@@ -3,8 +3,10 @@ import { Layers, SearchX } from "lucide-react";
 import WorkspaceCard from "./WorkspaceCard";
 
 export default function WorkspaceList({
+  view = "grid",
   workspaces,
   searchQuery,
+  canCreate = false,
 }) {
   if (workspaces.length === 0) {
     const isSearching = Boolean(searchQuery.trim());
@@ -40,17 +42,20 @@ export default function WorkspaceList({
         <p className="mt-2 max-w-sm text-sm text-muted">
           {isSearching
             ? "Try searching with a different workspace name or description."
-            : "Join a workspace to start collaborating with your team."}
+            : canCreate
+              ? "Create a workspace for your team or join with an invitation code."
+              : "Ask your workspace owner for an invitation code, then select Join Workspace."}
         </p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+    <div className={view === "list" ? "grid grid-cols-1 gap-3" : "grid grid-cols-1 gap-5 @min-[540px]:grid-cols-2 @min-[920px]:grid-cols-3"}>
       {workspaces.map(({ workspace, membership }) => (
         <WorkspaceCard
           key={workspace.id}
+          view={view}
           workspace={workspace}
           membership={membership}
         />

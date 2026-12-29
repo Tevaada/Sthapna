@@ -12,6 +12,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 
+import { useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 
@@ -33,6 +34,8 @@ import { canManageProjects } from "../utils/projectPermissions";
 import ProjectList from "./ProjectList";
 import ProjectForm from "./ProjectForm";
 import ProjectMembersModal from "./ProjectMembersModal";
+import ViewToggle from "@/components/ui/ViewToggle";
+import Input from "@/components/ui/form/Input";
 
 export default function ProjectManager() {
   const { user } = useAuth();
@@ -66,6 +69,8 @@ export default function ProjectManager() {
   );
 
   const [dialog, setDialog] = useState(null);
+  const [search, setSearch] = useState("");
+  const [view, setView] = useState("grid");
 
   const [selectedProjectId, setSelectedProjectId] =
     useState(null);
@@ -268,16 +273,29 @@ export default function ProjectManager() {
     return result;
   }
 
+  const requestedProject = useSearchParams().get("project");
+  const projectFilter = projects.some(({ id }) => id === requestedProject) ? requestedProject : null;
+  const query = search.trim().toLowerCase();
+  const visibleProjects = projects.filter((project) =>
+    (!projectFilter || project.id === projectFilter) &&
+    [project.name, project.description].some((text) => text?.toLowerCase().includes(query))
+  );
+
   return (
     <>
       {/* Project toolbar */}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted">
-          {isManager
-            ? "Create and manage projects in your workspace."
-            : "View projects assigned to you in this workspace."}
-        </p>
+        <Input
+          type="search"
+          aria-label="Search projects"
+          placeholder="Search projects..."
+          className="max-w-sm"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+
+        <ViewToggle label="Project view" value={view} onChange={setView} />
 
         {isManager && (
           <Button
@@ -342,7 +360,10 @@ export default function ProjectManager() {
         /* Project list */
 
         <ProjectList
-          projects={projects}
+          projects={visibleProjects}
+          workspaceId={workspaceId}
+          view={view}
+          isFiltering={Boolean(query)}
           isManager={isManager}
           onCreate={
             canUseActions

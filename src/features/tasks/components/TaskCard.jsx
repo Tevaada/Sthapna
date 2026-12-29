@@ -12,6 +12,7 @@ import {
 } from "../constants/taskConstants";
 
 import { formatTaskDate } from "../utils/taskFormatting";
+import { openTaskFromSurface } from "../utils/openTaskFromSurface";
 
 import TaskAssignees from "./TaskAssignees";
 import TaskStatusSelect from "./TaskStatusSelect";
@@ -32,8 +33,8 @@ export default function TaskCard({
   onDeleteTask,
 }) {
   return (
-    <Card className="min-w-0 transition-shadow hover:shadow-md">
-      <article className="min-w-0 space-y-3 p-4">
+    <Card className="min-w-0 transition-shadow hover:border-primary/35 hover:shadow-md focus-within:border-primary">
+      <article className="min-w-0 cursor-pointer space-y-3 p-4" onClick={openTaskFromSurface}>
 
         {/* Project and task actions */}
 

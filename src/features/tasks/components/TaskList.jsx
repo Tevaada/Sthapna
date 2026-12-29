@@ -13,6 +13,7 @@ import {
 } from "../constants/taskConstants";
 
 import { formatTaskDate } from "../utils/taskFormatting";
+import { openTaskFromSurface } from "../utils/openTaskFromSurface";
 
 import TaskAssignees from "./TaskAssignees";
 import TaskStatusSelect from "./TaskStatusSelect";
@@ -178,7 +179,7 @@ function TaskTableRow({
   onDeleteTask,
 }) {
   return (
-    <tr className="border-b border-border transition-colors last:border-b-0 hover:bg-neutral-soft">
+    <tr onClick={openTaskFromSurface} className="cursor-pointer border-b border-border transition-colors last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
 
       <td className={cellClassName}>
         <TaskName
@@ -245,7 +246,7 @@ function MobileTaskRow({
   onDeleteTask,
 }) {
   return (
-    <li className="min-w-0 space-y-3 border-b border-border p-4 last:border-b-0">
+    <li onClick={openTaskFromSurface} className="min-w-0 cursor-pointer space-y-3 border-b border-border p-4 last:border-b-0 hover:bg-primary-soft focus-within:bg-primary-soft">
 
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0 flex-1">

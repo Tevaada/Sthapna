@@ -249,6 +249,7 @@ export function DropdownItem({
   disabled = false,
   variant = "default",
   className = "",
+  current,
 }) {
   const context = useContext(DropdownContext);
 
@@ -270,6 +271,7 @@ export function DropdownItem({
     <button
       type="button"
       role="menuitem"
+      aria-current={current || undefined}
       tabIndex={-1}
       disabled={disabled}
       onClick={handleClick}

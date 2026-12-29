@@ -1,19 +1,13 @@
 import PageContainer from "@/components/layout/PageContainer";
-
-import WorkspacesHeader from "@/features/workspaces/components/WorkspacesHeader";
-
+import WorkspaceShell from "@/components/layout/WorkspaceShell";
 import WorkspaceManager from "@/features/workspaces/components/WorkspaceManager";
 
 export default function WorkspacesPage() {
   return (
-    <div className="min-h-dvh bg-background">
-      <WorkspacesHeader />
-
-      <main>
-        <PageContainer>
-          <WorkspaceManager />
-        </PageContainer>
-      </main>
-    </div>
+    <WorkspaceShell>
+      <PageContainer>
+        <WorkspaceManager />
+      </PageContainer>
+    </WorkspaceShell>
   );
 }

@@ -18,6 +18,7 @@ function DeadlineItem({
   task,
   projectName,
   today,
+  workspaceId,
 }) {
   return (
     <li
@@ -42,7 +43,12 @@ function DeadlineItem({
 
       <div className="min-w-0 flex-1">
         <h3 className="wrap-break-word text-sm font-semibold text-foreground">
-          {task.title}
+          <Link
+            href={`/workspaces/${workspaceId}/tasks?task=${encodeURIComponent(task.id)}`}
+            className="rounded-sm hover:text-primary hover:underline"
+          >
+            {task.title}
+          </Link>
         </h3>
 
         <p className="mt-1 wrap-break-word text-xs text-muted">
@@ -86,6 +92,7 @@ export default function DashboardDeadlines({
   projects = [],
   deadlineToday,
   isManager = false,
+  limit = 5,
 }) {
   const deadlines = tasks
     .filter(
@@ -96,7 +103,7 @@ export default function DashboardDeadlines({
     .sort((first, second) =>
       first.dueDate.localeCompare(second.dueDate)
     )
-    .slice(0, 5);
+    .slice(0, limit);
 
   const projectNames = new Map(
     projects.map((project) => [
@@ -112,7 +119,7 @@ export default function DashboardDeadlines({
     >
       {/* Section Header */}
 
-      <div className="mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2
           id="dashboard-deadlines-title"
           className="text-xl font-semibold text-foreground"
@@ -121,12 +128,9 @@ export default function DashboardDeadlines({
             ? "Upcoming Deadlines"
             : "My Upcoming Deadlines"}
         </h2>
-
-        <p className="mt-1 text-sm text-muted">
-          {isManager
-            ? "Monitor upcoming and overdue workspace tasks."
-            : "Stay on track with your assigned tasks."}
-        </p>
+        <Link href={`/calendar?workspace=${encodeURIComponent(workspaceId)}`} className="text-sm font-medium text-primary hover:underline">
+          Open calendar
+        </Link>
       </div>
 
       <Card className="p-4 sm:p-card">
@@ -168,6 +172,7 @@ export default function DashboardDeadlines({
               <DeadlineItem
                 key={task.id}
                 task={task}
+                workspaceId={workspaceId}
                 today={deadlineToday}
                 projectName={
                   projectNames.get(task.projectId) ??

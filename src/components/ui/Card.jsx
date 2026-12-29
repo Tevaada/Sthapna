@@ -11,7 +11,6 @@ export default function Card({
       className={cn(
         "rounded-lg border border-border",
         "bg-surface text-foreground",
-        "shadow-sm",
         className
       )}
     >

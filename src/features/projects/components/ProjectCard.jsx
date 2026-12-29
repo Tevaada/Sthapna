@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import {
-  Folder,
   Pencil,
   Trash2,
   Users,
+  CalendarDays,
 } from "lucide-react";
 
 import Card, {
@@ -13,9 +14,12 @@ import Card, {
   CardFooter,
 } from "@/components/ui/Card";
 
+import Button from "@/components/ui/Button";
+import { entityIdentity } from "@/lib/entityIdentity";
 import Badge from "@/components/ui/Badge";
 import Progress from "@/components/ui/Progress";
 import AvatarGroup from "@/components/ui/AvatarGroup";
+import { formatTaskDate } from "@/features/tasks/utils/taskFormatting";
 
 import {
   Dropdown,
@@ -29,6 +33,8 @@ import {
 
 export default function ProjectCard({
   project,
+  workspaceId,
+  view = "grid",
   onEdit,
   onDelete,
   onManageMembers,
@@ -43,6 +49,8 @@ export default function ProjectCard({
         variant: "default",
       };
 
+  const identity = entityIdentity(project.id, project.name);
+  const tasksHref = `/workspaces/${workspaceId}/tasks?project=${encodeURIComponent(project.id)}`;
   const members = project.members ?? [];
 
   // ==========================================
@@ -79,18 +87,30 @@ export default function ProjectCard({
     canManageMembers;
 
   return (
-    <Card className="flex h-full min-w-0 flex-col transition-shadow hover:shadow-md">
+    <Card className={`relative flex h-full min-w-0 flex-col transition-shadow hover:border-primary/35 hover:shadow-md focus-within:border-primary ${view === "list" ? "@min-[700px]:grid @min-[700px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.75fr)] @min-[700px]:items-center" : ""}`}>
 
       {/* Project header */}
 
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary">
-            <Folder
-              size={22}
-              aria-hidden="true"
-            />
-          </div>
+      <CardHeader className="gap-2 px-4 py-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <span style={identity.style} aria-hidden="true" className="sth-entity-tile grid size-9 shrink-0 place-items-center rounded-md text-xs font-bold">{identity.initials}</span>
+          <div className="min-w-0 flex-[1_1_8rem] space-y-1"><h3 className="wrap-break-word text-sm font-semibold text-foreground">
+          {workspaceId ? (
+            <Link
+              href={tasksHref}
+              aria-label={`View tasks for ${project.name}`}
+              className="hover:text-primary after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+            >
+              {project.name}
+            </Link>
+          ) : project.name}
+        </h3>
+
+        {project.description && (
+          <p className="line-clamp-2 wrap-break-word text-xs leading-relaxed text-muted">
+            {project.description}
+          </p>
+        )}</div>
 
           <div className="flex items-center gap-2">
             <Badge
@@ -103,6 +123,7 @@ export default function ProjectCard({
             {hasActions && (
               <Dropdown
                 label={`Actions for ${project.name}`}
+                className="z-10"
               >
                 {canEdit && (
                   <DropdownItem
@@ -149,23 +170,15 @@ export default function ProjectCard({
 
         {/* Project information */}
 
-        <h3 className="mt-3 wrap-break-word text-lg font-semibold text-foreground">
-          {project.name}
-        </h3>
-
-        <p className="wrap-break-word text-sm leading-relaxed text-muted">
-          {project.description ||
-            "No description provided."}
-        </p>
       </CardHeader>
 
       {/* Project progress */}
 
-      <CardContent className="flex-1">
+      <CardContent className="flex-1 px-4 pb-3">
         <div className="space-y-2">
           <Progress
             value={progress}
-            label="Project Progress"
+            label="Progress"
             variant={
               progress >= 100
                 ? "success"
@@ -185,7 +198,13 @@ export default function ProjectCard({
 
       {/* Project members */}
 
-      <CardFooter className="justify-between">
+      <CardFooter className="justify-between gap-2 px-4 py-2">
+        {project.dueDate && (
+          <div className="flex w-full items-center gap-2 text-xs text-muted">
+            <CalendarDays size={15} aria-hidden="true" />
+            <time dateTime={project.dueDate}>Due {formatTaskDate(project.dueDate)}</time>
+          </div>
+        )}
         {members.length > 0 ? (
           <AvatarGroup
             members={members}
@@ -204,6 +223,10 @@ export default function ProjectCard({
             ? "member"
             : "members"}
         </span>
+      <div className="relative z-10 flex flex-wrap items-center gap-2">
+          {canManageMembers && <Button size="sm" variant="outline" onClick={() => onManageMembers(project.id)}>Members</Button>}
+          {workspaceId && <Link href={tasksHref} className="rounded-md border border-border px-2 py-1.5 text-xs font-medium hover:bg-primary-soft">View tasks</Link>}
+        </div>
       </CardFooter>
     </Card>
   );

@@ -5,11 +5,12 @@ import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 import Sidebar from "./Sidebar";
+import WorkspaceContextPanel from "./WorkspaceContextPanel";
 
 export default function MobileDrawer({
   open = false,
   onClose,
-  workspaceId,
+  workspace,
 }) {
   const dialogRef = useRef(null);
 
@@ -35,13 +36,13 @@ export default function MobileDrawer({
     };
   }, [open]);
 
-  // Close when switching to tablet or desktop.
+  // Close when the corresponding desktop navigation becomes available.
 
   useEffect(() => {
     if (!open) return;
 
     const mediaQuery = window.matchMedia(
-      "(min-width: 48rem)"
+      workspace ? "(min-width: 64rem)" : "(min-width: 48rem)"
     );
 
     function handleResize(event) {
@@ -65,7 +66,7 @@ export default function MobileDrawer({
         handleResize
       );
     };
-  }, [open, onClose]);
+  }, [open, onClose, workspace]);
 
   // Handle Escape key.
 
@@ -87,14 +88,14 @@ export default function MobileDrawer({
     <dialog
       ref={dialogRef}
       id="mobile-navigation-drawer"
-      aria-label="Mobile workspace navigation"
+      aria-label="Mobile navigation"
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       className="
         fixed inset-y-0 left-0 right-auto
         m-0
         h-dvh max-h-none
-        w-sidebar max-w-full
+        w-[min(320px,100vw)] max-w-full
         overflow-hidden
         border-0
         bg-sidebar p-0 text-white
@@ -135,14 +136,14 @@ export default function MobileDrawer({
 
         {/* Reuse Existing Sidebar */}
 
-        <div className="min-h-0 flex-1">
+        <div className="flex min-h-0 flex-1">
 
           <Sidebar
-            workspaceId={workspaceId}
-            variant="full"
+            workspaceId={workspace?.id}
             onNavigate={onClose}
           />
 
+          {workspace && <WorkspaceContextPanel workspace={workspace} onNavigate={onClose} />}
         </div>
 
       </div>

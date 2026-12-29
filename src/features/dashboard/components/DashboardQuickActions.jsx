@@ -3,10 +3,7 @@ import Link from "next/link";
 import {
   FolderKanban,
   ListTodo,
-  ClipboardCheck,
   Users,
-  MessageSquare,
-  BookOpen,
   ArrowRight,
 } from "lucide-react";
 
@@ -86,12 +83,6 @@ export default function DashboardQuickActions({
       href: `${baseUrl}/tasks`,
     },
     {
-      title: "Review Submissions",
-      description: "Review student work",
-      icon: ClipboardCheck,
-      href: `${baseUrl}/review`,
-    },
-    {
       title: "Manage Members",
       description: "Manage your workspace team",
       icon: Users,
@@ -111,18 +102,6 @@ export default function DashboardQuickActions({
       description: "Explore your project workspace",
       icon: FolderKanban,
       href: `${baseUrl}/projects`,
-    },
-    {
-      title: "Team Channels",
-      description: "Communicate with your team",
-      icon: MessageSquare,
-      href: `${baseUrl}/channels`,
-    },
-    {
-      title: "Resources",
-      description: "Access learning materials",
-      icon: BookOpen,
-      href: `${baseUrl}/resources`,
     },
   ];
 

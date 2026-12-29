@@ -1,229 +1,49 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
-
-import WorkspaceInviteCode from "./WorkspaceInviteCode";
-
-import {
-  canInviteMembers,
-} from "../utils/workspacePermissions";
-
-import {
-  Layers,
-  Users,
-  FolderKanban,
-  ListTodo,
-  ArrowRight,
-  RefreshCw,
-  CircleAlert,
-} from "lucide-react";
-
+import { Folder, Users, ListTodo, RefreshCw } from "lucide-react";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
-
+import { entityIdentity } from "@/lib/entityIdentity";
+import { canInviteMembers } from "../utils/workspacePermissions";
+import WorkspaceInviteCode from "./WorkspaceInviteCode";
 import useWorkspaceStatistics from "../hooks/useWorkspaceStatistics";
 
-export default function WorkspaceCard({
-  workspace,
-  membership,
-}) {
-  const isOwner =
-    membership.role === "owner";
-
-  const {
-    statistics,
-    isLoading,
-    error,
-    refreshStatistics,
-  } = useWorkspaceStatistics(
-    workspace.id
-  );
-
-  // Use current calculated statistics
-  // instead of stored project and task counts.
-
-  const stats = [
-    {
-      label: "Members",
-
-      value:
-        statistics?.members ??
-        workspace.members,
-
-      icon: Users,
-    },
-    {
-      label: "Projects",
-
-      value:
-        statistics?.totalProjects ?? null,
-
-      icon: FolderKanban,
-    },
-    {
-      label: "Active Tasks",
-
-      value:
-        statistics?.activeTasks ?? null,
-
-      icon: ListTodo,
-    },
-  ];
-
+export default function WorkspaceCard({ view = "grid", workspace, membership }) {
+  const list = view === "list";
+  const owner = membership.role === "owner";
+  const { initials, style } = entityIdentity(workspace.id, workspace.name);
+  const { statistics, isLoading, error, refreshStatistics } = useWorkspaceStatistics(workspace.id);
   return (
-    <Card
-      className="
-        flex h-full flex-col p-5
-        transition-shadow hover:shadow-md
-        sm:p-6
-      "
-    >
-      {/* Workspace icon and role */}
-
-      <div className="flex items-center justify-between gap-3">
-        <div
-          className="
-            flex h-12 w-12 shrink-0
-            items-center justify-center
-            rounded-xl bg-primary-soft text-primary
-          "
-        >
-          <Layers
-            size={24}
-            aria-hidden="true"
-          />
+    <Card style={style} className={`relative min-w-0 overflow-hidden shadow-none hover:border-primary/40 ${list ? "grid grid-cols-[62px_minmax(0,1fr)] @min-[560px]:grid-cols-[78px_minmax(0,1fr)_auto]" : "flex h-full flex-col"}`}>
+      <div aria-hidden="true" className={`sth-workspace-cover flex items-center ${list ? "row-span-2 justify-center @min-[560px]:row-span-1" : "min-h-[76px] px-4 sm:min-h-[83px] sm:px-5"}`}>
+        <span className="grid size-10 place-items-center rounded-lg bg-[var(--entity-ink)] text-sm font-bold text-white">{initials}</span>
+      </div>
+      <div className="min-w-0 flex-1 px-4 py-3">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="min-w-0 wrap-break-word text-sm font-bold">
+            <Link href={`/workspaces/${encodeURIComponent(workspace.id)}/dashboard`}
+              aria-label={`Open ${workspace.name}`}
+              className="after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary">
+              {workspace.name}
+            </Link>
+          </h2>
+          <Badge variant={owner ? "primary" : "outline"}>{owner ? "Owner" : "Member"}</Badge>
         </div>
-
-        <Badge
-          variant={
-            isOwner ? "primary" : "outline"
-          }
-        >
-          {isOwner ? "Owner" : "Member"}
-        </Badge>
+        {workspace.description && <p className="mt-1 line-clamp-2 wrap-break-word text-xs text-muted">{workspace.description}</p>}
       </div>
-
-      {/* Workspace information */}
-
-      <div className="mt-5 flex-1">
-        <h2 className="wrap-break-word text-lg font-semibold text-foreground">
-          {workspace.name}
-        </h2>
-
-        <p className="mt-2 wrap-break-word text-sm leading-relaxed text-muted">
-          {workspace.description ||
-            "No description provided."}
-        </p>
+      <div aria-busy={isLoading} className={`flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-xs text-muted ${list ? "col-start-2 pt-0 @min-[560px]:col-start-3 @min-[560px]:justify-end @min-[560px]:pt-2.5" : "border-t border-border"}`}>
+        {[[Users, statistics?.members ?? workspace.members, "members"], [Folder, statistics?.totalProjects, "projects"], [ListTodo, statistics?.activeTasks, "active tasks"]].map(([Icon, value, label]) => (
+          <span key={label} className="inline-flex items-center gap-1"><Icon size={13} aria-hidden="true" />{value ?? "–"} {label}</span>
+        ))}
       </div>
-
-      <div className="my-5 border-t border-border" />
-
-      {/* Dynamic workspace statistics */}
-
-      <div
-        className="grid grid-cols-3 gap-2"
-        aria-busy={isLoading}
-      >
-        {stats.map(
-          ({
-            label,
-            value,
-            icon: Icon,
-          }) => (
-            <div
-              key={label}
-              className="min-w-0"
-            >
-              <Icon
-                size={16}
-                className="mb-2 text-muted"
-                aria-hidden="true"
-              />
-
-              {isLoading ? (
-                <div
-                  className="
-                    h-7 w-10 animate-pulse
-                    rounded bg-neutral-soft
-                  "
-                  aria-label={`Loading ${label}`}
-                />
-              ) : (
-                <p className="text-xl font-semibold text-foreground">
-                  {value ?? "—"}
-                </p>
-              )}
-
-              <p className="mt-1 text-xs text-muted">
-                {label}
-              </p>
-            </div>
-          )
-        )}
-      </div>
-
-      {/* Statistics error */}
-
-      {error && (
-        <div
-          role="alert"
-          className="
-            mt-4 space-y-2 rounded-md
-            border border-danger/20
-            bg-danger-soft p-3
-          "
-        >
-          <div className="flex items-start gap-2 text-xs text-danger">
-            <CircleAlert
-              size={16}
-              className="shrink-0"
-              aria-hidden="true"
-            />
-
-            <p>
-              Unable to load workspace statistics.
-            </p>
-          </div>
-
-          <Button
-            size="sm"
-            variant="outline"
-            icon={RefreshCw}
-            onClick={refreshStatistics}
-          >
-            Try Again
-          </Button>
+      {(error || canInviteMembers(membership)) && (
+        <div className="relative z-10 col-span-full border-t border-border px-4 py-2">
+          {error && <Button size="sm" variant="outline" icon={RefreshCw} onClick={refreshStatistics}>Retry statistics</Button>}
+          {canInviteMembers(membership) && <details className="text-xs"><summary className="w-fit cursor-pointer py-1 font-medium text-primary">Invitation code</summary><WorkspaceInviteCode inviteCode={workspace.inviteCode} /></details>}
         </div>
       )}
-
-      {/* Owner invitation code */}
-
-      {canInviteMembers(membership) && (
-        <WorkspaceInviteCode
-          inviteCode={workspace.inviteCode}
-        />
-      )}
-
-      {/* Workspace navigation */}
-
-      <Link
-        href={`/workspaces/${workspace.id}/dashboard`}
-        className="
-          mt-6 flex items-center justify-between
-          rounded-lg bg-neutral-soft px-4 py-3
-          text-sm font-medium text-foreground
-          transition-colors
-          hover:bg-primary-soft hover:text-primary
-        "
-      >
-        Open Workspace
-
-        <ArrowRight
-          size={16}
-          aria-hidden="true"
-        />
-      </Link>
     </Card>
   );
 }

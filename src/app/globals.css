@@ -94,10 +94,6 @@
   --shadow-lg: var(--sth-shadow-lg);
 
 
-  /* Layout */
-
-  --spacing-sidebar: var(--sth-sidebar-width);
-  --spacing-header: var(--sth-header-height);
 }
 
 
@@ -108,6 +104,10 @@
     font-family: var(--sth-font-family);
     font-size: var(--sth-font-base);
     line-height: var(--sth-leading-normal);
+  }
+
+  body:has(#workspace-content) {
+    overflow: hidden;
   }
 
   :lang(km) {
@@ -123,7 +123,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--sth-primary);
+    outline: 2px solid var(--sth-focus);
     outline-offset: 3px;
   }
 
@@ -157,3 +157,21 @@
     animation: none;
   }
 }
+
+.sth-cube { position: relative; display: inline-block; width: 33px; height: 36px; flex: none; }
+.sth-cube > span { position: absolute; inset: 0; }
+.sth-cube > :nth-child(1) { background: #9282e3; clip-path: polygon(50% 0, 96% 25%, 50% 52%, 4% 25%); }
+.sth-cube > :nth-child(2) { background: #5146b9; clip-path: polygon(2% 29%, 47% 55%, 47% 99%, 2% 73%); }
+.sth-cube > :nth-child(3) { background: #7769ce; clip-path: polygon(53% 55%, 98% 29%, 98% 73%, 53% 99%); }
+.sth-rail-brand .sth-cube > :nth-child(1) { background: #b4a5ff; }
+.sth-rail-brand .sth-cube > :nth-child(2) { background: #8c78ea; }
+.sth-rail-brand .sth-cube > :nth-child(3) { background: #a38ff1; }
+.sth-entity-tile { background: var(--entity-tile); color: var(--entity-ink); }
+.sth-workspace-cover { position: relative; isolation: isolate; overflow: hidden; background: var(--entity-tile); }
+.sth-workspace-cover::before, .sth-workspace-cover::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  width: 150px; height: 150px; right: -22px; top: -72px;
+  border: 1px solid var(--entity-ink); border-radius: 32px;
+  opacity: .16; transform: rotate(32deg);
+}
+.sth-workspace-cover::after { width: 110px; height: 110px; top: 20px; right: 16px; opacity: .13; }

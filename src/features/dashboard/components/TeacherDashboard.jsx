@@ -1,74 +1,19 @@
-import DashboardStats from "./DashboardStats";
+import DashboardWorkSummary from "./DashboardWorkSummary";
 import DashboardProjects from "./DashboardProjects";
-import DashboardTasks from "./DashboardTasks";
-import DashboardActivity from "./DashboardActivity";
 import DashboardDeadlines from "./DashboardDeadlines";
-import DashboardQuickActions from "./DashboardQuickActions";
+import DashboardActivity from "./DashboardActivity";
 
-export default function TeacherDashboard({
-  dashboard,
-  deadlineToday,
-}) {
+export default function TeacherDashboard({ dashboard, deadlineToday }) {
   return (
-    <>
-      {/* Workspace Statistics */}
+    <div className="space-y-section">
+      <DashboardWorkSummary dashboard={dashboard} deadlineToday={deadlineToday} />
 
-      <DashboardStats
-        statistics={dashboard.statistics}
-        isManager
-      />
-
-      {/* Management Shortcuts */}
-
-      <DashboardQuickActions
-        workspaceId={dashboard.workspaceId}
-        isManager
-      />
-
-      {/* Project Overview */}
-
-      <DashboardProjects
-        workspaceId={dashboard.workspaceId}
-        projects={dashboard.projects}
-        summary={dashboard.projectSummary}
-        isManager
-      />
-
-      {/* Task Overview */}
-
-      <DashboardTasks
-        workspaceId={dashboard.workspaceId}
-        summary={dashboard.taskSummary}
-        tasks={dashboard.tasks}
-        deadlineToday={deadlineToday}
-        isManager
-      />
-
-      {/* Deadlines and Recent Activity */}
-
-      <div
-        className="
-          mt-8 grid grid-cols-1 gap-6
-          @lg:mt-section
-          @4xl:grid-cols-2
-          items-start
-        "
-      >
-        <DashboardDeadlines
-          workspaceId={dashboard.workspaceId}
-          tasks={dashboard.tasks}
-          deadlineToday={deadlineToday}
-          projects={dashboard.projects}
-          isManager
-        />
-
-        <div className="min-w-0 [&>section]:mt-0">
-          <DashboardActivity
-            activities={dashboard.activities}
-            isManager
-          />
-        </div>
+      <div className="grid min-w-0 items-start gap-5 @min-[880px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <DashboardProjects workspaceId={dashboard.workspaceId} projects={dashboard.projects} summary={dashboard.projectSummary} isManager />
+        <DashboardDeadlines workspaceId={dashboard.workspaceId} tasks={dashboard.tasks} projects={dashboard.projects} deadlineToday={deadlineToday} isManager />
       </div>
-    </>
+
+      <DashboardActivity activities={dashboard.activities} isManager />
+    </div>
   );
 }

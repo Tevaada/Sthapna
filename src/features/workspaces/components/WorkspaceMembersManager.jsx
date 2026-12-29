@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import {
   useState,
   useEffect,
@@ -118,8 +119,10 @@ export default function WorkspaceMembersManager({
   const normalizedQuery =
     searchQuery.trim().toLowerCase();
 
+  const role = useSearchParams().get("role");
   const filteredMembers = members.filter(
     (member) => {
+      if ((role === "teacher" || role === "student") && member.user?.role !== role) return false;
       const fullName =
         member.user?.fullName || "Unknown user";
 

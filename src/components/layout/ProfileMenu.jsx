@@ -1,16 +1,9 @@
 
 "use client";
 
-import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-import {
-  ChevronDown,
-  UserRound,
-  Layers,
-  LogOut,
-  LoaderCircle,
-} from "lucide-react";
+import { ChevronDown, LogOut, LoaderCircle, UserRound } from "lucide-react";
 
 import Avatar from "@/components/ui/Avatar";
 
@@ -20,21 +13,14 @@ import {
   DropdownSeparator,
 } from "@/components/ui/overlay";
 
-import { useAuth } from "@/features/auth/context/AuthProvider";
-import { useToast } from "@/components/ui/feedback/ToastProvider";
+import { useSignOut } from "@/features/auth/hooks/useSignOut";
 
 export default function ProfileMenu({
   user,
-  workspaceId,
 }) {
   const router = useRouter();
 
-  const { logout } = useAuth();
-  const { showToast } = useToast();
-
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const loggingOutRef = useRef(false);
+  const { signOut, isLoggingOut } = useSignOut();
 
   const roleLabels = {
     student: "Student",
@@ -42,36 +28,6 @@ export default function ProfileMenu({
   };
 
   const roleLabel = roleLabels[user.role] || "Member";
-
-  async function handleLogout() {
-    if (loggingOutRef.current) return;
-
-    loggingOutRef.current = true;
-    setIsLoggingOut(true);
-
-    try {
-      await logout();
-
-      showToast({
-        type: "success",
-        title: "Signed out successfully",
-        description: "See you again soon!",
-      });
-
-      router.replace("/login");
-
-    } catch {
-      showToast({
-        type: "error",
-        title: "Unable to sign out",
-        description: "Please try again.",
-      });
-
-    } finally {
-      loggingOutRef.current = false;
-      setIsLoggingOut(false);
-    }
-  }
 
   return (
     <Dropdown
@@ -149,44 +105,14 @@ export default function ProfileMenu({
 
       <DropdownSeparator />
 
-      {/* Profile Settings */}
-
-      <DropdownItem
-        icon={UserRound}
-        disabled={isLoggingOut}
-        onClick={() => {
-          if (loggingOutRef.current) return;
-
-          router.push(
-            `/workspaces/${workspaceId}/settings`
-          );
-        }}
-      >
-        Profile Settings
+      <DropdownItem icon={UserRound} onClick={() => router.push("/account")}>
+        Account settings
       </DropdownItem>
-
-      {/* My Workspaces */}
-
-      <DropdownItem
-        icon={Layers}
-        disabled={isLoggingOut}
-        onClick={() => {
-          if (loggingOutRef.current) return;
-
-          router.push("/workspaces");
-        }}
-      >
-        My Workspaces
-      </DropdownItem>
-
-      <DropdownSeparator />
-
-      {/* Sign Out */}
 
       <DropdownItem
         icon={isLoggingOut ? LoaderCircle : LogOut}
         disabled={isLoggingOut}
-        onClick={handleLogout}
+        onClick={signOut}
       >
         <span className="text-danger">
           {isLoggingOut ? "Signing out..." : "Sign out"}

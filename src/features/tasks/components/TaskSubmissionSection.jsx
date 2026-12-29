@@ -16,6 +16,7 @@ import {
 import Button from "@/components/ui/Button";
 
 import { useTasks } from "../context/TaskProvider";
+import { TASK_SUBMISSION_STATUS } from "../constants/taskSubmissionConstants";
 
 import TaskSubmissionForm from "./TaskSubmissionForm";
 import TaskSubmissionHistory from "./TaskSubmissionHistory";
@@ -35,10 +36,13 @@ function SubmissionSectionContent({
   submitTask,
   reviewTaskSubmission,
   getTaskSubmissionAttachment,
+  mode,
+  submissionId,
 }) {
   const [result, setResult] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const [activeReviewId, setActiveReviewId] = useState(null);
+  const [showSubmissionForm, setShowSubmissionForm] = useState(false);
 
   const activeRef = useRef(false);
   const reviewingRef = useRef(false);
@@ -142,6 +146,14 @@ function SubmissionSectionContent({
 
   const previouslyAllowed =
     Boolean(result?.data?.canSubmit);
+  const latest = submissions[0];
+  const selectedReviewSubmission = submissions.find((submission) => submission.id === submissionId);
+  const reviewHistory = selectedReviewSubmission
+    ? submissions.filter((submission) =>
+        submission.id !== submissionId &&
+        submission.submittedBy === selectedReviewSubmission.submittedBy
+      )
+    : [];
 
   const selectedSubmission = result?.data?.submissions.find(
     (submission) => submission.id === activeReviewId
@@ -264,24 +276,27 @@ function SubmissionSectionContent({
   // ========================================
 
   return (
-    <section className="min-w-0 space-y-4 border-t border-border pt-6">
-      <div className="space-y-1">
-        <h4 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+    <section className="min-w-0 space-y-4 rounded-[14px] border border-border border-t-2 border-t-primary bg-surface p-4">
+      {mode !== "review" && (
+        <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
           <FileCheck
             size={18}
             aria-hidden="true"
           />
 
-          Task Submissions
-        </h4>
+          {mode === "assignment" ? "Your submission" : "Task Submissions"}
+        </h3>
+      )}
 
-        <p className="text-xs text-muted">
-          Submit completed work and review
-          previous submission attempts.
-        </p>
-      </div>
+      {mode === "assignment" && canSubmit && !showSubmissionForm && (
+        <Button type="button" disabled={disabled} onClick={() => setShowSubmissionForm(true)}>
+          {latest?.status === TASK_SUBMISSION_STATUS.REVISION_REQUIRED
+            ? "Submit revised work"
+            : latest ? "Submit another attempt" : "Submit work"}
+        </Button>
+      )}
 
-      {(canSubmit ||
+      {mode !== "review" && (mode !== "assignment" || showSubmissionForm) && (canSubmit ||
         ((loading || error) && previouslyAllowed)) && (
         <TaskSubmissionForm
           onSubmit={handleSubmit}
@@ -346,6 +361,60 @@ function SubmissionSectionContent({
             Try Again
           </Button>
         </div>
+      ) : mode === "review" ? (
+        canReview && selectedReviewSubmission ? (
+          <>
+            <TaskSubmissionHistory
+              submissions={[selectedReviewSubmission]}
+              heading="Selected submission"
+              onDownload={handleDownload}
+              onStartReview={handleStartReview}
+              activeReviewId={activeReviewId}
+              disabled={disabled}
+            />
+            {reviewHistory.length > 0 && (
+              <details className="rounded-lg border border-border bg-surface p-4">
+                <summary className="cursor-pointer text-sm font-semibold">Other attempts ({reviewHistory.length})</summary>
+                <div className="mt-4">
+                  <TaskSubmissionHistory
+                    submissions={reviewHistory}
+                    onDownload={handleDownload}
+                    disabled={disabled}
+                  />
+                </div>
+              </details>
+            )}
+          </>
+        ) : (
+          <p role="status" className="rounded-lg border border-border bg-surface p-4 text-sm">
+            This submission is unavailable.
+          </p>
+        )
+      ) : mode === "assignment" ? (
+        <>
+          {latest ? (
+            <TaskSubmissionHistory
+              submissions={[latest]}
+              heading="Latest attempt"
+              onDownload={handleDownload}
+              disabled={disabled}
+            />
+          ) : (
+            <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted">No work submitted yet.</p>
+          )}
+          {submissions.length > 1 && (
+            <details className="rounded-lg border border-border bg-surface p-4">
+              <summary className="cursor-pointer text-sm font-semibold">Earlier attempts ({submissions.length - 1})</summary>
+              <div className="mt-4">
+                <TaskSubmissionHistory
+                  submissions={submissions.slice(1)}
+                  onDownload={handleDownload}
+                  disabled={disabled}
+                />
+              </div>
+            </details>
+          )}
+        </>
       ) : (
         <TaskSubmissionHistory
           submissions={submissions}
@@ -366,6 +435,8 @@ function SubmissionSectionContent({
 export default function TaskSubmissionSection({
   taskId,
   disabled = false,
+  mode = "task",
+  submissionId = null,
 }) {
   const {
     scopeKey,
@@ -396,11 +467,15 @@ export default function TaskSubmissionSection({
       key={JSON.stringify([
         scopeKey,
         taskId,
+        mode,
+        submissionId,
       ])}
       taskId={taskId}
       tasks={tasks}
       isLoading={isLoading}
       disabled={disabled}
+      mode={mode}
+      submissionId={submissionId}
       getTaskSubmissions={getTaskSubmissions}
       submitTask={submitTask}
       reviewTaskSubmission={reviewTaskSubmission}

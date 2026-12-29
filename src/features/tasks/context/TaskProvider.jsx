@@ -607,9 +607,16 @@ export function TaskProvider({
         },
       });
 
-      requireTaskAccess(scope);
-
-      await waitForLatestLoad(scope);
+      try {
+        requireTaskAccess(scope);
+        await waitForLatestLoad(scope);
+        requireTaskAccess(scope);
+      } catch {
+        throw taskMutationError(
+          "committed",
+          "Task operation was committed, but current task access could not be confirmed."
+        );
+      }
 
       if (result?.id) {
         const current =
@@ -638,6 +645,13 @@ export function TaskProvider({
   // ==========================================
   // CREATE TASK
   // ==========================================
+
+  const getProjectTaskAssignees = useCallback(async (projectId) => {
+    const scope = requireTaskAccess();
+    const members = await taskService.getProjectTaskAssignees(user, workspaceId, projectId);
+    requireTaskAccess(scope);
+    return members;
+  }, [user, workspaceId, requireTaskAccess]);
 
   const createTask = useCallback(
     (taskData, options = {}) =>
@@ -1204,6 +1218,7 @@ export function TaskProvider({
       getTasksByProjectId,
 
       createTask,
+      getProjectTaskAssignees,
       updateTask,
       updateTaskStatus,
       deleteTask,
@@ -1235,6 +1250,7 @@ export function TaskProvider({
       getTasksByProjectId,
 
       createTask,
+      getProjectTaskAssignees,
       updateTask,
       updateTaskStatus,
       deleteTask,

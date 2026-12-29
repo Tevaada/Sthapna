@@ -60,7 +60,7 @@ export default function TaskToolbar({
   return (
     <section
       aria-label="Task search and filters"
-      className="@container min-w-0 space-y-3"
+      className="@container min-w-0 space-y-3 rounded-lg border border-border bg-surface p-3 sm:p-4"
     >
       {/* Search and view controls */}
 
@@ -144,7 +144,7 @@ export default function TaskToolbar({
           onChange={(event) =>
             onProjectChange(event.target.value)
           }
-          className={fieldClassName}
+          className={fieldClassName + " lg:hidden"}
         >
           <option value="all">
             All projects

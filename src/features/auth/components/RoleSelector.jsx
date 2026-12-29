@@ -4,7 +4,6 @@
 import {
   GraduationCap,
   Presentation,
-  CircleCheck,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -13,13 +12,11 @@ const roles = [
   {
     value: "student",
     label: "Student",
-    description: "Join projects and collaborate.",
     icon: GraduationCap,
   },
   {
     value: "teacher",
     label: "Teacher",
-    description: "Manage and review projects.",
     icon: Presentation,
   },
 ];
@@ -32,7 +29,7 @@ export default function RoleSelector({
 }) {
   return (
     <fieldset disabled={disabled}>
-      <legend className="mb-3 text-sm font-medium text-foreground">
+      <legend className="mb-1.5 text-sm font-medium text-foreground">
         I am a
         <span className="ml-1 text-danger">*</span>
       </legend>
@@ -46,8 +43,7 @@ export default function RoleSelector({
             <label
               key={role.value}
               className={cn(
-                "relative flex cursor-pointer flex-col",
-                "items-center rounded-lg border p-4",
+                "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-2",
                 "text-center transition-colors",
                 "focus-within:ring-2 focus-within:ring-primary",
                 isSelected
@@ -69,19 +65,10 @@ export default function RoleSelector({
                 required
               />
 
-              {isSelected && (
-                <CircleCheck
-                  size={16}
-                  className="absolute right-2 top-2 text-primary"
-                  aria-hidden="true"
-                />
-              )}
-
               <Icon
-                size={28}
+                size={18}
                 aria-hidden="true"
                 className={cn(
-                  "mb-3",
                   isSelected
                     ? "text-primary"
                     : "text-muted"
@@ -99,9 +86,6 @@ export default function RoleSelector({
                 {role.label}
               </span>
 
-              <span className="mt-1 text-xs leading-relaxed text-muted">
-                {role.description}
-              </span>
             </label>
           );
         })}

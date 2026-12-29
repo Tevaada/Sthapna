@@ -6,6 +6,7 @@ import Image from "next/image";
 
 import { UserRound } from "lucide-react";
 
+import { entityIdentity } from "@/lib/entityIdentity";
 import { cn } from "@/lib/utils";
 
 const avatarSizes = {
@@ -46,6 +47,7 @@ export default function Avatar({
 
   return (
     <span
+      style={entityIdentity(null, name).style}
       role="img"
       aria-label={name || "User avatar"}
       title={name}
@@ -53,7 +55,7 @@ export default function Avatar({
         "relative inline-flex shrink-0",
         "items-center justify-center",
         "overflow-hidden rounded-full",
-        "bg-primary-soft text-primary",
+        "sth-entity-tile",
         "font-semibold",
         avatarSizes[size] ?? avatarSizes.md,
         className

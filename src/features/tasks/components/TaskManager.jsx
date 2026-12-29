@@ -6,6 +6,8 @@ import {
   useEffect,
   useLayoutEffect,
 } from "react";
+import { useAuth } from "@/features/auth/context/AuthProvider";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import {
   Plus,
@@ -40,7 +42,7 @@ import {
   getTaskEditVersion,
   taskMutationError,
 } from "../utils/taskMutationError";
-import { getTaskDeadlineInfo } from "../utils/taskDeadline";
+import { getTaskDeadlineInfo, TASK_DEADLINE } from "../utils/taskDeadline";
 
 import TaskStatistics from "./TaskStatistics";
 import TaskToolbar from "./TaskToolbar";
@@ -100,6 +102,12 @@ function TaskDataNotice({
 // ==========================================
 
 export default function TaskManager() {
+  const params = useSearchParams();
+  const projectId = params.get("project") || "all";
+  const taskId = params.get("task");
+  const mine = params.get("view") === "mine" && projectId === "all";
+  const deadline = params.get("deadline") === TASK_DEADLINE.OVERDUE
+    ? TASK_DEADLINE.OVERDUE : "all";
   const {
     scopeKey,
     isManager,
@@ -107,12 +115,16 @@ export default function TaskManager() {
 
   return (
     <ScopedTaskManager
-      key={JSON.stringify([scopeKey, isManager])}
+      key={JSON.stringify([scopeKey, isManager, taskId, deadline])}
+      mine={mine}
+      initialProject={projectId}
+      initialTask={taskId}
+      initialDeadline={deadline}
     />
   );
 }
 
-function ScopedTaskManager() {
+function ScopedTaskManager({ initialProject, initialTask, initialDeadline, mine }) {
 
   // ==========================================
   // PROVIDERS
@@ -125,6 +137,7 @@ function ScopedTaskManager() {
     error,
     refreshTasks,
     createTask,
+    getProjectTaskAssignees,
     updateTask,
     updateTaskStatus,
     deleteTask,
@@ -148,14 +161,22 @@ function ScopedTaskManager() {
 
   const [search, setSearch] = useState("");
 
-  const [projectFilter, setProjectFilter] =
-    useState("all");
+  const router = useRouter();
+  const pathname = usePathname();
+  const projectFilter = initialProject;
+  function setProjectFilter(value) {
+    const next = new URLSearchParams(window.location.search);
+    next.delete("view");
+    if (value === "all") next.delete("project");
+    else next.set("project", value);
+    router.push(pathname + (next.size ? `?${next}` : ""));
+  }
 
   const [priorityFilter, setPriorityFilter] =
     useState("all");
 
   const [deadlineFilter, setDeadlineFilter] =
-    useState("all");
+    useState(initialDeadline);
 
   const [sortBy, setSortBy] = useState(TASK_SORT.DEFAULT);
 
@@ -182,6 +203,25 @@ function ScopedTaskManager() {
   const managerRef = useRef(null);
   const returnFocusRef = useRef(null);
   const statusFocusRef = useRef(null);
+  const handledInitialTask = useRef(false);
+
+  useEffect(() => {
+    if (!initialTask || handledInitialTask.current || isLoading || error) return;
+    if (!tasks.some((task) => task.id === initialTask)) return;
+
+    const timeoutId = setTimeout(() => {
+      handledInitialTask.current = true;
+      const triggers = managerRef.current?.querySelectorAll("button[data-task-focus]") ?? [];
+      const trigger = Array.from(triggers).find(
+        (button) => button.dataset.taskFocus === `details:${initialTask}` && button.getClientRects().length
+      );
+      if (trigger) returnFocusRef.current = { element: trigger, key: trigger.dataset.taskFocus };
+      setSelectedTaskId(initialTask);
+      setDialog("details");
+    }, 0);
+
+    return () => clearTimeout(timeoutId);
+  }, [initialTask, tasks, isLoading, error]);
 
   useLayoutEffect(() => {
     lifetimeRef.current = {};
@@ -887,7 +927,7 @@ function ScopedTaskManager() {
   // CREATE TASK
   // ==========================================
 
-  async function handleCreateTask(values) {
+  async function handleCreateTask(values, { assigneeIds }) {
     if (
       !canCreate ||
       processingRef.current
@@ -912,7 +952,7 @@ function ScopedTaskManager() {
 
     await runTaskMutation(
       (assertActive) =>
-        createTask(values, { assertActive }),
+        createTask(values, { assertActive, assigneeIds }),
       "Task created"
     );
   }
@@ -923,7 +963,7 @@ function ScopedTaskManager() {
 
   async function handleUpdateTask(
     values,
-    expectedVersion
+    assignmentOptions
   ) {
     if (
       !canEdit ||
@@ -951,7 +991,7 @@ function ScopedTaskManager() {
           selectedTask.id,
           values,
           {
-            expectedVersion,
+            ...assignmentOptions,
             assertActive,
           }
         ),
@@ -1002,7 +1042,7 @@ function ScopedTaskManager() {
   // AVAILABLE PROJECT FILTERS
   // ==========================================
 
-  const projectMap = new Map();
+  const projectMap = new Map(projects.map(({ id, name }) => [id, { id, name }]));
 
   for (const task of tasks) {
     if (!projectMap.has(task.projectId)) {
@@ -1034,7 +1074,9 @@ function ScopedTaskManager() {
   const normalizedSearch =
     search.trim().toLowerCase();
 
+  const { user } = useAuth();
   const filteredTasks = tasks.filter((task) => {
+    if (mine && !task.assigneeIds?.includes(user?.id)) return false;
     const searchableText = [
       task.title,
       task.description,
@@ -1093,14 +1135,8 @@ function ScopedTaskManager() {
 
       {/* Management toolbar */}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted">
-          {isManager
-            ? "Create, organize and manage tasks in your workspace."
-            : "View and track tasks assigned to you."}
-        </p>
-
-        {isManager && (
+      {isManager && (
+        <div className="flex justify-end">
           <Button
             icon={Plus}
             onClick={openCreateDialog}
@@ -1109,8 +1145,8 @@ function ScopedTaskManager() {
           >
             New Task
           </Button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Project availability */}
 
@@ -1208,10 +1244,6 @@ function ScopedTaskManager() {
         </Card>
       ) : (
         <>
-          {/* Task statistics */}
-
-          <TaskStatistics tasks={tasks} deadlineToday={deadlineToday} />
-
           {/* Search and filters */}
 
           <TaskToolbar
@@ -1232,6 +1264,10 @@ function ScopedTaskManager() {
             onViewChange={setView}
             onClearFilters={clearFilters}
           />
+          <details className="rounded-md border border-border bg-surface px-3 py-2 text-sm">
+            <summary className="cursor-pointer font-medium">Task summary</summary>
+            <div className="mt-2"><TaskStatistics tasks={tasks} deadlineToday={deadlineToday} /></div>
+          </details>
 
           {tasks.length === 0 ? (
 
@@ -1378,7 +1414,6 @@ function ScopedTaskManager() {
           open
           onClose={closeDialog}
           title="Create New Task"
-          description="Create a task for a project in your workspace."
           size="lg"
           dismissalLocked={isProcessing}
         >
@@ -1394,6 +1429,7 @@ function ScopedTaskManager() {
           <TaskForm
             mode="create"
             projects={availableProjects}
+            loadAssignees={getProjectTaskAssignees}
             onSubmit={handleCreateTask}
             onCancel={closeDialog}
             isProcessing={isProcessing}
@@ -1409,7 +1445,6 @@ function ScopedTaskManager() {
           open
           onClose={closeDialog}
           title="Edit Task"
-          description="Update the information for this task."
           size="lg"
           dismissalLocked={isProcessing}
         >
@@ -1449,6 +1484,7 @@ function ScopedTaskManager() {
               key={selectedTaskId}
               mode="edit"
               projects={availableProjects}
+              loadAssignees={getProjectTaskAssignees}
               initialValues={selectedTask}
               onSubmit={handleUpdateTask}
               onCancel={closeDialog}
