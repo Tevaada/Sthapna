@@ -12,6 +12,8 @@ Phase 7.7 implements [project CRUD and membership](backend-projects.md), with th
 
 Phase 7.8 implements [task CRUD, assignments, status and activity](backend-tasks.md), including date filters and authorized summaries.
 
+Phase 7.9 implements [academic assignments, evidence and reviews](backend-academic.md), including private authenticated downloads and staged-file recovery.
+
 | Existing frontend service boundary | Proposed Laravel endpoints |
 | --- | --- |
 | AuthProvider, `registerUser`, `loginUser`, `logoutUser` | Unversioned `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, and `POST /logout` through the Laravel session flow. `GET /me` returns the current public user projection. Internal public-user lookups become specific fields in scoped resources. |

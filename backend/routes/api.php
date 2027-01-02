@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
@@ -13,6 +14,20 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']))
 
 Route::get('/me', [SessionController::class, 'show'])
     ->middleware(RequireActiveSession::class);
+
+Route::middleware(RequireActiveSession::class)->controller(AcademicController::class)
+    ->prefix('/workspaces/{workspace}')
+    ->where(array_fill_keys(['workspace', 'task', 'submission', 'attachment'], '[1-9][0-9]{0,19}'))
+    ->group(function (): void {
+        Route::get('/assignments', 'assignments')->name('academic.assignments');
+        Route::get('/assignments/{task}', 'assignment')->name('academic.assignment');
+        Route::get('/reviews', 'queue')->name('academic.queue');
+        Route::get('/tasks/{task}/submissions', 'history')->name('academic.history');
+        Route::post('/tasks/{task}/submissions', 'submit')->name('academic.submit');
+        Route::get('/tasks/{task}/submissions/{submission}', 'show')->name('academic.show');
+        Route::post('/tasks/{task}/submissions/{submission}/review', 'review')->name('academic.review');
+        Route::get('/tasks/{task}/submissions/{submission}/attachments/{attachment}/download', 'download')->name('academic.download');
+    });
 
 Route::middleware(RequireActiveSession::class)->controller(TaskController::class)
     ->prefix('/workspaces/{workspace}')

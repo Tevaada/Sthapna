@@ -20,9 +20,9 @@ Roles refer to the current workspace. An ordinary member can be a student or a t
 | View tasks and task activity | All workspace tasks | Current project membership and task assignment | No |
 | Create/edit/delete tasks, manage assignees and read assignment rosters or candidate lists | Yes | No, including delegated workspace administrators | No |
 | Update task status | Yes | Current task assignee with active project/workspace memberships | No |
-| Submit evidence | No | Current task assignee with active project/workspace memberships | No |
+| List personal assignments and submit work | No as owner of that workspace | Current task assignee with active project/workspace memberships | No |
 | Read evidence, feedback and attachments | Workspace submissions | Own attempts with current task access | No |
-| Review an attempt | Yes, one decision on an eligible submitted attempt by another user | No | No |
+| Read the review queue and review an attempt | Yes, one decision on an eligible submitted attempt by another user | No, including delegated workspace administrators | No |
 | Read channels and announcements | Yes | Yes | No |
 | Post in discussions, edit/delete discussion posts | Post and manage own | Post and manage own | No |
 | Publish/edit/delete/pin announcements | Yes | No | No |

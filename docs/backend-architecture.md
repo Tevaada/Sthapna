@@ -1,5 +1,7 @@
 # Sthapna backend architecture
 
+Phase 7.9 implements the [private evidence lifecycle](backend-academic.md#private-storage-lifecycle) with a non-serving Laravel disk, staged registry rows, authenticated and integrity-checked downloads, and retryable cleanup.
+
 Phase 7.1 planning baseline. The Phase 7.3.1 monorepo contains Next.js in `frontend/` and the Laravel foundation in `backend/`. The Next.js App Router frontend retains its JavaScript and JSX UI. The application database schema remains planned for Phase 7.4.
 
 ## Frontend audit

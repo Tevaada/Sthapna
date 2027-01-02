@@ -64,6 +64,7 @@ trait VerifiesAuthentication
             'SESSION_LIFETIME' => '5',
             'CACHE_STORE' => 'file',
             'LARAVEL_STORAGE_PATH' => $storage,
+            'EVIDENCE_TEST_ROOT' => $storage.'/app/private',
             'CACHE_PREFIX' => 'auth_http',
             'VIEW_COMPILED_PATH' => $storage.'/framework/views',
             'SANCTUM_STATEFUL_DOMAINS' => '127.0.0.1:3000',
@@ -78,10 +79,13 @@ trait VerifiesAuthentication
                 'timeout' => 4, 'headers' => ['Accept' => 'application/json', 'Origin' => $origin],
             ]);
             $jar = new CookieJar;
-            $send = function (string $method, string $path, CookieJar $cookies, ?array $payload = null, bool $csrf = true, array $headers = []) use ($client) {
+            $send = function (string $method, string $path, CookieJar $cookies, ?array $payload = null, bool $csrf = true, array $headers = [], array $multipart = []) use ($client) {
                 $options = ['cookies' => $cookies];
                 if ($payload !== null) {
                     $options['json'] = $payload;
+                }
+                if ($multipart !== []) {
+                    $options['multipart'] = $multipart;
                 }
                 $token = $cookies->getCookieByName('XSRF-TOKEN');
                 if ($csrf && $token) {
@@ -137,6 +141,7 @@ trait VerifiesAuthentication
             $this->assertDatabaseMissing('sessions', ['id' => $before]);
             $this->assertDatabaseHas('sessions', ['id' => $sessionId($jar), 'user_id' => $user->id]);
             $this->assertWorkspaceHttp($send, $jar, 'base64:'.base64_encode($encryptionKey));
+            $this->assertAcademicHttp($send, $jar, $user, $storage, 'base64:'.base64_encode($encryptionKey));
             $current = $send('GET', '/api/v1/me', $jar);
             $this->assertSame(200, $current->getStatusCode());
             $this->assertStringContainsString('no-store', $current->getHeaderLine('Cache-Control'));

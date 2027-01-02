@@ -19,6 +19,7 @@ use Tests\TestCase;
 
 class DatabaseSchemaTest extends TestCase
 {
+    use VerifiesAcademic;
     use VerifiesAuthentication;
     use VerifiesProjects;
     use VerifiesTasks;

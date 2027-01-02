@@ -30,6 +30,14 @@ return [
 
     'disks' => [
 
+        'evidence' => [
+            'driver' => 'local',
+            'root' => env('APP_ENV') === 'testing' ? env('EVIDENCE_TEST_ROOT') : storage_path('app/private'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => true,
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
