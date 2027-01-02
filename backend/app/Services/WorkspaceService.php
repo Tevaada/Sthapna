@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Channel;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
@@ -47,9 +48,7 @@ class WorkspaceService
         $workspace = new Workspace($values);
         $workspace->forceFill(['owner_user_id' => $user->id, 'visibility' => $values['visibility'] ?? 'private'])->save();
         $workspace->memberships()->forceCreate(['user_id' => $user->id]);
-        $workspace->channels()->forceCreateMany(array_map(fn ($key) => ['channel_key' => $key], [
-            'announcements', 'general', 'questions-and-help',
-        ]));
+        Channel::initialize($workspace);
         $this->invitations->rotate($workspace, null);
 
         return $workspace;

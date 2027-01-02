@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WorkspaceAccessController;
@@ -14,6 +15,19 @@ Route::get('/health', fn () => response()->json(['status' => 'ok']))
 
 Route::get('/me', [SessionController::class, 'show'])
     ->middleware(RequireActiveSession::class);
+
+Route::middleware(RequireActiveSession::class)->controller(ChannelController::class)
+    ->prefix('/workspaces/{workspace}/channels')
+    ->where(['workspace' => '[1-9][0-9]{0,19}', 'channel' => 'announcements|general|questions-and-help', 'post' => '[1-9][0-9]{0,19}'])
+    ->group(function (): void {
+        Route::get('/', 'index')->name('channels.index');
+        Route::get('/{channel}', 'show')->name('channels.show');
+        Route::get('/{channel}/posts', 'posts')->name('channels.posts.index');
+        Route::post('/{channel}/posts', 'store')->name('channels.posts.store');
+        Route::get('/{channel}/posts/{post}', 'post')->name('channels.posts.show');
+        Route::patch('/{channel}/posts/{post}', 'update')->name('channels.posts.update');
+        Route::delete('/{channel}/posts/{post}', 'destroy')->name('channels.posts.destroy');
+    });
 
 Route::middleware(RequireActiveSession::class)->controller(AcademicController::class)
     ->prefix('/workspaces/{workspace}')

@@ -142,6 +142,7 @@ trait VerifiesAuthentication
             $this->assertDatabaseHas('sessions', ['id' => $sessionId($jar), 'user_id' => $user->id]);
             $this->assertWorkspaceHttp($send, $jar, 'base64:'.base64_encode($encryptionKey));
             $this->assertAcademicHttp($send, $jar, $user, $storage, 'base64:'.base64_encode($encryptionKey));
+            $this->assertChannelsHttp($send, $jar, $user, 'base64:'.base64_encode($encryptionKey));
             $current = $send('GET', '/api/v1/me', $jar);
             $this->assertSame(200, $current->getStatusCode());
             $this->assertStringContainsString('no-store', $current->getHeaderLine('Cache-Control'));

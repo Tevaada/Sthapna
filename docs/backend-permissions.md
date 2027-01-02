@@ -25,7 +25,7 @@ Roles refer to the current workspace. An ordinary member can be a student or a t
 | Read the review queue and review an attempt | Yes, one decision on an eligible submitted attempt by another user | No, including delegated workspace administrators | No |
 | Read channels and announcements | Yes | Yes | No |
 | Post in discussions, edit/delete discussion posts | Post and manage own | Post and manage own | No |
-| Publish/edit/delete/pin announcements | Yes | No | No |
+| Publish/edit/delete/pin announcements | Yes | No, including delegated workspace administrators | No |
 | Browse resources and download files | Yes | Yes | No |
 | Add, replace and delete resources | Yes | No | No |
 | Calendar, dashboard, notifications | Scoped projections and own inbox state | Scoped projections and own inbox state | No |

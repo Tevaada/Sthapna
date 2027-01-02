@@ -21,6 +21,7 @@ class DatabaseSchemaTest extends TestCase
 {
     use VerifiesAcademic;
     use VerifiesAuthentication;
+    use VerifiesChannels;
     use VerifiesProjects;
     use VerifiesTasks;
     use VerifiesWorkspaces;
