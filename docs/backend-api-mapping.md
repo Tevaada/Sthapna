@@ -4,6 +4,14 @@ Proposed contract for planning. Paths below are relative to `/api/v1` unless exp
 
 The [Phase 7.2 database design](database-design.md) proposes deriving submission status from the one review per attempt, keeping notice reads against derived notice keys, and using Asia/Phnom_Penh for academic date boundaries. These decisions retain the existing response projections. See the [transaction plan](database-constraints.md) for stale updates and committed receipt replay.
 
+Phase 7.5's [authentication contract](backend-authentication.md) specifies the actual session endpoints, response formats and public student registration rule. It does not change the existing browser-local frontend behavior.
+
+Phase 7.6's [workspace contract](backend-workspaces.md) specifies invitation lifecycle, roster projection and write preconditions. The approved [access extension](workspace-access-extension.md) adds discovery, links, requests and delegated membership administration.
+
+Phase 7.7 implements [project CRUD and membership](backend-projects.md), with the scoped eligible-members endpoint, derived progress and mutation preconditions.
+
+Phase 7.8 implements [task CRUD, assignments, status and activity](backend-tasks.md), including date filters and authorized summaries.
+
 | Existing frontend service boundary | Proposed Laravel endpoints |
 | --- | --- |
 | AuthProvider, `registerUser`, `loginUser`, `logoutUser` | Unversioned `GET /sanctum/csrf-cookie`, `POST /register`, `POST /login`, and `POST /logout` through the Laravel session flow. `GET /me` returns the current public user projection. Internal public-user lookups become specific fields in scoped resources. |

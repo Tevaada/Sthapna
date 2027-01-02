@@ -66,3 +66,5 @@ All 14 paths are supported by the proposed design. These are walkthroughs with e
 ## Next verification gate
 
 In implementation, verify composite FK behavior on the target MySQL release, date and text boundary parity, concurrent authorization revocation, same-author attempts, duplicate decisions, receipt replay/expiry, and file cleanup interruption. Exercise current authorization rules against real HTTP requests and rerun the frontend integration journeys once the API adapters are connected.
+
+The Phase 7.4 suite passed 78 assertions on MySQL 8.4.13 in `sthapna_test`. It verified migration, rollback, reapplication, constraint rejection, fixture relationships and deletion behavior, then returned the schema to empty. The account is restricted to that schema. Controller policies, concurrent allocation and revocation, object cleanup, receipt replay and cross-table evidence rules remain for the service phases. The schema preserves the structural prerequisites for those checks.

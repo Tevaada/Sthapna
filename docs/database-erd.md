@@ -1,6 +1,6 @@
 # Phase 7.2 entity relationship diagram
 
-This diagram shows the key columns and cardinalities of the 20 proposed tables. Composite keys and optional/default fields are documented in the [data dictionary](database-dictionary.md). Each workspace gets one invitation and the three baseline channels in its creation transaction. Two file relationships are shown separately. Each ready file belongs to exactly one attachment or one resource, enforced in the service.
+This diagram shows the key columns and cardinalities of the 21 application tables. Composite keys and optional/default fields are documented in the [data dictionary](database-dictionary.md). Each workspace gets one invitation and the three baseline channels in its creation transaction. Two file relationships are shown separately. Each ready file belongs to exactly one attachment or one resource, enforced in the service.
 
 ```mermaid
 erDiagram
@@ -9,6 +9,9 @@ erDiagram
     USERS ||..o{ WORKSPACE_MEMBERSHIPS : joins
     WORKSPACES ||..|{ WORKSPACE_MEMBERSHIPS : contains
     WORKSPACES ||--|| WORKSPACE_INVITATIONS : has
+    WORKSPACES ||..o{ WORKSPACE_JOIN_REQUESTS : receives
+    USERS ||..o{ WORKSPACE_JOIN_REQUESTS : applies
+    USERS |o..o{ WORKSPACE_JOIN_REQUESTS : decides
     WORKSPACES ||..o{ PROJECTS : contains
     PROJECTS ||..o{ PROJECT_MEMBERSHIPS : admits
     WORKSPACE_MEMBERSHIPS ||..o{ PROJECT_MEMBERSHIPS : qualifies
@@ -52,19 +55,34 @@ erDiagram
         bigint id PK
         bigint owner_user_id FK
         varchar name
+        enum visibility
     }
     WORKSPACE_MEMBERSHIPS {
         bigint id PK
         bigint workspace_id FK
         bigint user_id FK
         datetime joined_at
+        enum designation
     }
     WORKSPACE_INVITATIONS {
         bigint workspace_id PK,FK
         binary code_lookup UK
+        binary link_lookup UK
         text encrypted_code
+        text encrypted_link
         datetime expires_at
         datetime revoked_at
+    }
+    WORKSPACE_JOIN_REQUESTS {
+        bigint id PK
+        bigint workspace_id FK
+        bigint applicant_user_id FK
+        bigint decided_by_user_id FK
+        enum method
+        enum status
+        tinyint pending_marker
+        datetime created_at
+        datetime decided_at
     }
     PROJECTS {
         bigint id PK

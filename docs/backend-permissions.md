@@ -9,14 +9,16 @@ Roles refer to the current workspace. An ordinary member can be a student or a t
 | Register and log in | Guest entry only when signed out | Guest entry only when signed out | Public authentication entry |
 | View own account and sign out | Yes | Yes | No |
 | Create a workspace | Yes | Teachers only | Signed-in teachers only, regardless of existing workspace membership |
-| Join by invitation | As an authenticated account without membership in that target | Same | Authenticated outsider with valid code |
+| Join by invitation or public discovery | As an authenticated account without membership in that target | Same | Active authenticated outsider. Public joining is immediate. Private invitations create a pending request. |
 | View workspace and roster | Yes | Yes, projected member information | No |
-| View invite code, edit/delete workspace, remove ordinary members | Yes | No | No |
+| Manage invitations and ordinary memberships, decide requests and exact-email lookup | Yes | Delegated administrator only | No |
+| Change visibility, appoint or demote administrators, remove administrators, edit or delete workspace | Yes | No | No |
+| View and cancel own pending requests | Yes, as applicant in a different workspace | Yes, as applicant | Active authenticated applicant |
 | Leave workspace | No | Own membership | No |
 | List and view projects | All workspace projects | Current project membership | No |
-| Create/edit/delete projects and manage project memberships | Yes | No | No |
+| Create/edit/delete projects, list project rosters and candidates, add/remove project members | Yes | No, including delegated workspace administrators | No |
 | View tasks and task activity | All workspace tasks | Current project membership and task assignment | No |
-| Create/edit/delete tasks, manage assignees and read eligible candidate lists | Yes | No | No |
+| Create/edit/delete tasks, manage assignees and read assignment rosters or candidate lists | Yes | No, including delegated workspace administrators | No |
 | Update task status | Yes | Current task assignee with active project/workspace memberships | No |
 | Submit evidence | No | Current task assignee with active project/workspace memberships | No |
 | Read evidence, feedback and attachments | Workspace submissions | Own attempts with current task access | No |
@@ -28,7 +30,7 @@ Roles refer to the current workspace. An ordinary member can be a student or a t
 | Add, replace and delete resources | Yes | No | No |
 | Calendar, dashboard, notifications | Scoped projections and own inbox state | Scoped projections and own inbox state | No |
 
-The assignment surface accepts both ordinary member roles. Student-only assignment/deadline notification branches are distinct from assignee eligibility. Review details still require the workspace owner even when a member's account role is teacher. Confirm the agreed production projection of roster fields before exposing email addresses. The current roster service uses a public user projection that includes email.
+Delegated administrators are active members with explicit workspace designation. They have the listed workspace administration rights, with no inherited project or task management authority. The workspace roster omits email. Account lookup uses an exact known email and returns only ID, display name and account role for eligible accounts. Pending applicants remain outside all protected workspace resources. The assignment surface accepts both ordinary account roles. Review details still require the workspace owner even when a member's account role is teacher.
 
 ## API enforcement
 

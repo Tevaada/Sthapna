@@ -1,6 +1,6 @@
 # Phase 7.2 data dictionary
 
-All 20 tables use the conventions in the [design](database-design.md). Column declarations below describe the proposed schema. They are documentation.
+The six Phase 7.4 migration groups implement the original 20 tables. The Phase 7.6 workspace access migration extends three tables and adds one, for **21 application tables**. Laravel's migration ledger is counted separately. The unapplied Laravel starter password-reset, cache and queue tables were omitted.
 
 - `ID` = `BIGINT UNSIGNED`. A sole numeric primary key named `id` auto-increments. Other identifiers are supplied references.
 - `DT` = `DATETIME(6)` in UTC. `now` = database default `CURRENT_TIMESTAMP(6)` on insert. Services explicitly update `updated_at`. `VER` = `BIGINT UNSIGNED` with version increments in the same mutation. `BOOLEAN` uses MySQL's boolean representation.
@@ -48,6 +48,7 @@ Workspace and owner reference.
 | --- | --- |
 | `id` | `ID PK` |
 | `owner_user_id` | `ID` |
+| `visibility` | `ENUM('private','public') DEFAULT 'private'` |
 | `name` | `VARCHAR(60)` |
 | `description` | `VARCHAR(300) ''` |
 | `version` | `VER 1` |
@@ -55,6 +56,8 @@ Workspace and owner reference.
 | `updated_at` | `DT now` |
 
 FK(owner_user_id → users.id) RESTRICT. IX(owner_user_id). Name 3–60 after trimming. Service verifies teacher ownership and creates the owner's membership, invitation and channels in one transaction.
+
+IX(visibility,id) supports public discovery. Existing workspaces receive private visibility. Only the owner can change visibility.
 
 ## `workspace_memberships`
 
@@ -66,8 +69,11 @@ Active workspace admission.
 | `workspace_id` | `ID` |
 | `user_id` | `ID` |
 | `joined_at` | `DT now` |
+| `designation` | `ENUM('member','administrator') DEFAULT 'member'` |
 
 FK(workspace_id → workspaces.id) CASCADE. FK(user_id → users.id) RESTRICT. UQ(workspace_id,user_id). IX(user_id,workspace_id). Owner membership is derived from workspace ownership and cannot leave or be removed. Keep this table active-only.
+
+Existing memberships retain their access and default to ordinary designation. Only the owner can change designation.
 
 ## `workspace_invitations`
 
@@ -78,11 +84,33 @@ Current workspace join credential.
 | `workspace_id` | `ID PK` |
 | `code_lookup` | `BINARY(32) binary` |
 | `encrypted_code` | `TEXT` |
+| `link_lookup` | `BINARY(32) ?` |
+| `encrypted_link` | `TEXT ?` |
 | `created_at` | `DT now` |
 | `expires_at` | `DT ?` |
 | `revoked_at` | `DT ?` |
 
 FK(workspace_id → workspaces.id) CASCADE. UQ(code_lookup). Indexed keyed digest supports lookup; Laravel validates code shape, expiry and revocation before admission and restricts decrypted display to the owner.
+
+UQ(link_lookup). Administrators may manage and read credentials as delegated by the owner. Old codes survive upgrade, with link fields populated at rotation. Code and link share the invitation's expiry and revocation.
+
+## `workspace_join_requests`
+
+Application and decision history separate from active membership.
+
+| Column | Type and constraint |
+| --- | --- |
+| `id` | ID PK |
+| `workspace_id` | ID FK to workspaces, CASCADE |
+| `applicant_user_id` | ID FK to users, RESTRICT |
+| `decided_by_user_id` | ID ? FK to users, RESTRICT |
+| `method` | ENUM('code','link') |
+| `status` | ENUM('pending','approved','rejected','cancelled') DEFAULT 'pending' |
+| `pending_marker` | Stored generated nullable unsigned tinyint, 1 for pending and NULL otherwise |
+| `created_at` | DT now |
+| `decided_at` | DT ? |
+
+UQ(workspace_id,applicant_user_id,pending_marker) permits only one pending request and preserves multiple resolved records. IX(workspace_id,status,id), IX(applicant_user_id,id). A check requires no decision actor/time for pending rows and both values for resolved rows. The service handles active-account eligibility, review permissions, and admission within a workspace lock.
 
 ## `projects`
 

@@ -1,6 +1,6 @@
 # Sthapna backend architecture
 
-Phase 7.1 planning baseline. Laravel, PHP, Eloquent and MySQL are the proposed backend in a sibling `Sthapna-backend` directory. The Next.js App Router frontend retains its JavaScript and JSX UI. No backend or database schema has been implemented.
+Phase 7.1 planning baseline. The Phase 7.3.1 monorepo contains Next.js in `frontend/` and the Laravel foundation in `backend/`. The Next.js App Router frontend retains its JavaScript and JSX UI. The application database schema remains planned for Phase 7.4.
 
 ## Frontend audit
 
@@ -21,7 +21,7 @@ Phase 7.1 planning baseline. Laravel, PHP, Eloquent and MySQL are the proposed b
 | Notification state | IndexedDB stores read IDs per user. Notifications and calendar are projections from currently authorized data. |
 | Error and race handling | UI disables duplicate submits, preserves drafts on recoverable failures and rejects stale scoped responses. Edit versions and assignment baselines guard overwrites. An uncertain write prompts reconciliation. There is no cross-device browser-storage coordination. |
 
-Source anchors include `src/app/`, `src/features/*/context/`, `src/features/projects/storage/storageWriteCoordinator.js`, `src/features/tasks/storage/taskStorage.js`, `src/features/tasks/services/taskService.js`, `src/features/channels/`, `src/features/resources/`, and `src/features/schedule/`. The existing handoff describes store names and the browser harness.
+Source anchors under `frontend/` include `src/app/`, `src/features/*/context/`, `src/features/projects/storage/storageWriteCoordinator.js`, `src/features/tasks/storage/taskStorage.js`, `src/features/tasks/services/taskService.js`, `src/features/channels/`, `src/features/resources/`, and `src/features/schedule/`. The existing handoff describes store names and the browser harness.
 
 ## Responsibility split
 

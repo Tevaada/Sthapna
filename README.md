@@ -1,44 +1,34 @@
-﻿# Sthapna
+# Sthapna
 
-Build Ideas Into Reality.
+Sthapna is a student project collaboration platform. This repository contains the Next.js frontend and Laravel REST API. The frontend still uses its existing browser-local services.
 
-Sthapna is a student project collaboration and management application built with Next.js App Router, React, JavaScript/JSX, Tailwind CSS v4, and Lucide React.
+| Directory | Contents |
+| --- | --- |
+| [frontend/](frontend/README.md) | Next.js app, package lockfile, and Edge integration tests |
+| [backend/](backend/README.md) | Laravel app, Composer lockfile, and PHPUnit tests |
+| [docs/](docs/backend-development-roadmap.md) | Shared architecture, database design, and verification |
+| `artifacts/` | Ignored local verification output and recovery checkpoints |
 
-## Getting started
+## Frontend
 
-Install the existing dependencies and start the development server:
+From the repository root, run `npm --prefix frontend ci` on a fresh checkout, then `npm --prefix frontend run dev`. To verify, run `npm --prefix frontend run lint` and `npm --prefix frontend run build`. Start the production build on port 3324 before running the isolated integration suites.
 
-```bash
-npm ci
-npm run dev
+```powershell
+npm --prefix frontend run start -- --port 3324
+# In another terminal, from the repository root
+node frontend/tests/frontend-integration.mjs
+node frontend/tests/frontend-integrity.mjs
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+## Backend
 
-## Available application routes
+Use PHP 8.4, Composer 2, and MySQL 8.4 LTS. Follow the [backend setup guide](backend/README.md) from `backend/`. Keep the local Laravel key and database credentials in the ignored `backend/.env`.
 
-- `/` — Landing page
-- `/login` and `/signup` — Authentication entry pages
-- `/workspaces` — Workspace selection
-- `/workspaces/[workspaceId]/dashboard` — Workspace overview
-- `/workspaces/[workspaceId]/projects` — Project management (mock data)
-- `/workspaces/[workspaceId]/tasks`, `review`, `channels`, `resources`, `notifications`, and `settings` — Workspace feature pages
-
-## Source organization
-
-- `src/app/` contains routes and route boundaries.
-- `src/components/` contains application layouts and reusable UI components.
-- `src/features/projects/` contains project components and the mock project service.
-- `src/config/`, `src/constants/`, `src/data/`, `src/lib/`, and `src/styles/` contain configuration, shared constants, mock data, utilities, and design tokens.
-
-Inter and Noto Sans Khmer are loaded through the existing Next.js font configuration. The mock project service is available for future asynchronous integration.
-
-## Verification
-
-```bash
-npm run lint
-npm run build
-npm run start
+```powershell
+Set-Location backend
+php artisan serve --host=127.0.0.1 --port=8000
+# In another terminal, from backend/
+php artisan test
 ```
 
-The production server uses the generated build.
+`GET http://127.0.0.1:8000/api/v1/health` reports Laravel startup. MySQL connectivity is checked separately. Application migrations are reserved for Phase 7.4.

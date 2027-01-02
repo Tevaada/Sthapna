@@ -66,8 +66,8 @@ Task, project and workspace synchronization uses same-document change events and
 
 ## Reproducing Phase 6.22 checks
 
-Run npm run build and npm run start -- --port 3324 in separate steps, then run node tests/frontend-integration.mjs. The runner uses Node with native WebSocket support and installed Edge. Set EDGE_PATH and STHAPNA_TEST_URL for alternate environments. Set STHAPNA_SCREENSHOTS to a directory under `artifacts/screenshots/` to capture representative views. The runner starts a fresh Edge profile and uses synthetic accounts. Services loaded into that profile are used for fixture setup and direct assertions. Real user profiles and production source are outside the harness.
+From the monorepo root, run `npm --prefix frontend run build` and `npm --prefix frontend run start -- --port 3324` in separate steps, then run `node frontend/tests/frontend-integration.mjs`. The runner uses Node with native WebSocket support and installed Edge. Set EDGE_PATH and STHAPNA_TEST_URL for alternate environments. Set STHAPNA_SCREENSHOTS to a directory under `artifacts/screenshots/` to capture representative views. The runner starts a fresh Edge profile and uses synthetic accounts. Services loaded into that profile are used for fixture setup and direct assertions. Real user profiles and production source are outside the harness.
 
-Run node tests/frontend-integrity.mjs against the same server for isolated migration, concurrency, permission and fault-injection checks.
+Run `node frontend/tests/frontend-integrity.mjs` against the same server for isolated browser-storage migration, concurrency, permission and fault-injection checks.
 
 The repository had no existing Playwright configuration or automated test suite at the start of Phase 6.22. The Edge runner uses the existing Node runtime, Edge, and the repository's existing compiler package for JavaScript-only fixture loading. It introduces no new dependencies.

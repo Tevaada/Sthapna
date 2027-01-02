@@ -8,6 +8,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Monorepo
+
+- Run Next.js commands in `frontend/`. The installed Next.js guides are under `frontend/node_modules/next/dist/docs/`.
+- Run Laravel commands in `backend/`. Shared documentation and verification artifacts live at the repository root.
+
 ## Verification artifacts
 
 - Never create phase-specific screenshot folders in the project root.

@@ -1,7 +1,8 @@
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
-/node_modules
+node_modules/
+/backend/vendor/
 /.pnp
 .pnp.*
 .yarn/*
@@ -11,23 +12,23 @@
 !.yarn/versions
 
 # testing
-/coverage
+coverage/
 /artifacts/
-/screenshots/
-/phase-*-screenshots/
-/test-results/
-/test-reports/
-/playwright-report/
+screenshots/
+phase-*-screenshots/
+test-results/
+test-reports/
+playwright-report/
 /playwright/.cache/
 /logs/
 *.log
 
 # next.js
-/.next/
-/out/
+.next/
+/frontend/out/
 
 # production
-/build
+/frontend/build/
 
 # misc
 .DS_Store
@@ -41,6 +42,17 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+!.env.testing.example
+/backend/auth.json
+/backend/storage/app/private/**
+!/backend/storage/app/private/.gitignore
+/backend/storage/app/public/**
+!/backend/storage/app/public/.gitignore
+/backend/storage/*.key
+/backend/database/*.sqlite*
+/backend/public/storage
+/backend/bootstrap/cache/*.php
 
 # vercel
 .vercel
